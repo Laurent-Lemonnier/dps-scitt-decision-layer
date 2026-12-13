@@ -1,70 +1,12 @@
 #!/usr/bin/env python3
-"""Independent verifier for approval-binding/v1, written from the corpus's own contract text (the README of
-vectors-approval-binding in agent-evidence-vectors: "The checks, in order", 1 to 16, and "Renewal by replacement",
-as the text stands at release 0.35.0 and in PR #472's wording of check 4) and nothing else: it imports nothing from
-the package and shares no code with its reference reader (approvalbinding.py, check_vectors.py, gen_vectors.py and
-the tests were not read). A verifier names the first check that fails.
+"""Replay approval-binding/v1 from the rules published with the corpus.
 
-First written on 1 November 2026 from the eleven checks of release 0.31.0 (23 cases); extended on 7 November 2026
-to the sixteen checks of 0.35.0 (36 cases) and PR #472 (37). The five checks added by the text are 3, 6, 7, 8 and 14.
+The default evaluates the 22 checks documented for 0.41.0 in order.
+Pass --legacy-0363 to replay the original 16 checks on archived inputs.
+The legacy profile is explicitly chosen by the caller, never by record fields.
+This test reader assumes the presented server state comes from the test fixture.
 
-Contract, as read:
-  1  the record carries contractId                                    contract_id_missing
-  2  contractId is .../contract/approval-binding/v1                   contract_id_unknown
-  3  the use's approvalId is the approval's approvalId (a use naming
-     another approval, or none, is not judged against this one)       approval_not_cited
-  4  no other presentedApprovals entry has the approval's approvalId
-     and differs from it in any member, compared as parsed JSON
-     values over the whole object, unread members included (the same
-     approval twice, with equal values, is not ambiguous)             approval_id_ambiguous
-  5  approvalId is not in consumedApprovalIds                          approval_replayed
-  6  no replacement accepted at or before usedAt has taken the
-     approval's place                                                  approval_superseded
-  7  a use claiming authorityForm renewed has a transition accepted
-     at or before usedAt whose successor is the approval (one
-     accepted after the use does not establish the renewal)           renewal_transition_missing
-  8  that transition binds the successor to its predecessor; the
-     presented records under the predecessor's identifier agree       renewal_binding_invalid
-  9  trustedKeys[approver] is the approval's keyId                     key_not_bound
- 10  the use's principal is the approval's (a matching clientId does
-     not stand in for the user)                                        principal_mismatch
- 11  the use's event and phase are the approved ones                   event_phase_mismatch
- 12  the used tool, target and payload bytes are the approved ones     payload_mismatch
- 13  usedAt is at or after issuedAt and before expiresAt               approval_outside_validity
- 14  the effect the use's effectKey names is not CONSUMED or
-     UNCERTAIN_CLOSE in effectRegistry                                 effect_already_closed
- 15  policyRelease.lookup is ok                                        comparison_unavailable
- 16  the release's firstServedAt is at or before decisionTime, and its
-     lastServedAt plus graceSeconds is at or after it                  release_not_served_at_decision
-A record that passes all sixteen is allow, reason bound.
-
-Readings the text leaves to the verifier, stated so they can be checked:
-  - "the approval" is record.approval; a use with no approvalId member, or one that is not a string equal to the
-    approval's, fails check 3 (the text: "names another approval, or none");
-  - checks 4 and 8 compare presented records as parsed JSON values over the whole object, as PR #472's check 4
-    says; under check 8 the text says only that the records "must agree", and the same comparison is taken;
-  - a replacement (checks 6 and 7) is an entry of record.transitions whose status is the string "accepted" and
-    whose acceptedAt is a readable time at or before usedAt; the text says a transition "counts from acceptedAt
-    on", so an entry with another status, no acceptedAt, or an unreadable one counts never, and an unreadable
-    usedAt places no transition at or before the use (check 6 then passes, check 7 fails, check 13 fails later
-    on the same member); mode is read as this suite's only policy (exclusive-replacement) and is not tested,
-    the text offering no other value to test against;
-  - check 6 looks at transitions whose predecessorApprovalId is the approval's approvalId; check 7 at those whose
-    successorApprovalId is it; check 7 applies only when use.authorityForm is exactly the string "renewed";
-  - check 8, from "Renewal by replacement": every accepted transition that establishes the approval under check 7
-    must bind, and binding means (a) at least one presented record carries the predecessor's identifier and all
-    that do are equal, (b) the transition's predecessorDecisionId is that record's decisionId and its
-    successorDecisionId is the approval's, (c) the two decisionIds are present and distinct (equal bounds, the same
-    decision and the same effect are "three different identities"), (d) the predecessor and the approval agree on
-    event, payloadSha256, phase, principal, target and tool; the validity window is the successor's own and is not
-    compared;
-  - check 14 passes when the use names no effectKey or the registry has no entry for it: the text forbids
-    reopening a closed effect, and names nothing about a missing one;
-  - the payload bytes are the file use.payloadFile names, read beside the record, hashed with SHA-256 and compared
-    to the approval's payloadSha256 (lowercase hex);
-  - times are RFC 3339 and compared as instants; a malformed time fails the check that reads it.
-
-Usage: approval_binding_verify_independent.py record.json --json        (exit 0 allow, 1 deny)
+Usage: approval_binding_verify_independent.py record.json --json
        approval_binding_verify_independent.py --corpus DIR [--report out.json]
 """
 import argparse
@@ -110,8 +52,27 @@ def renewal_binds(tr, a, presented):
     return all(pred.get(k) == a.get(k) for k in BOUNDS)
 
 
-def verify(record, base_dir):
-    """The sixteen checks in order; returns {"decision", "reason"}."""
+def matching_retired_keys(record, approval):
+    directory = record.get("retiredKeys")
+    if not isinstance(directory, dict):
+        return []
+    entries = directory.get(approval.get("approver"))
+    if not isinstance(entries, list):
+        return []
+    return [entry for entry in entries if isinstance(entry, dict)
+            and entry.get("keyId") == approval.get("keyId")]
+
+
+def issued_before_retirement(approval, entries):
+    try:
+        issued = t(approval.get("issuedAt"))
+        return all(issued < t(entry.get("retiredAt")) for entry in entries)
+    except (TypeError, ValueError):
+        return False
+
+
+def verify(record, base_dir, *, legacy_0363=False):
+    """Return the first failing check under the caller's selected rules."""
     if not isinstance(record, dict) or "contractId" not in record:
         return {"decision": "deny", "reason": "contract_id_missing"}
     if record["contractId"] != CONTRACT:
@@ -121,10 +82,26 @@ def verify(record, base_dir):
     aid = a.get("approvalId")
     if not isinstance(use.get("approvalId"), str) or use.get("approvalId") != aid:
         return {"decision": "deny", "reason": "approval_not_cited"}
+    if not legacy_0363:
+        issued_ids = record.get("issuedApprovalIds")
+        if not isinstance(issued_ids, list) or aid not in issued_ids:
+            return {"decision": "deny", "reason": "approval_not_issued"}
     presented = record.get("presentedApprovals") if isinstance(record.get("presentedApprovals"), list) else []
     for other in presented:
         if isinstance(other, dict) and other.get("approvalId") == aid and other != a:
             return {"decision": "deny", "reason": "approval_id_ambiguous"}
+    if not legacy_0363:
+        request_id = a.get("requestId")
+        if isinstance(request_id, str) and any(
+            isinstance(other, dict) and other.get("requestId") == request_id
+            and other.get("approvalId") != aid
+            for other in presented
+        ):
+            return {"decision": "deny", "reason": "approval_request_completed_twice"}
+        if a.get("outcome") not in ("approved", "approved-with-corrections"):
+            return {"decision": "deny", "reason": "approval_not_granted"}
+        if record.get("enforcement") != "enforce":
+            return {"decision": "deny", "reason": "approval_not_enforced"}
     if aid in (record.get("consumedApprovalIds") or []):
         return {"decision": "deny", "reason": "approval_replayed"}
     try:
@@ -132,6 +109,12 @@ def verify(record, base_dir):
     except Exception:
         used = None
     transitions = [x for x in (record.get("transitions") or []) if isinstance(x, dict)] if isinstance(record.get("transitions"), list) else []
+    if not legacy_0363 and any(
+        aid in (tr.get("predecessorApprovalId"), tr.get("successorApprovalId"))
+        and tr.get("status") not in ("proposed", "accepted")
+        for tr in transitions
+    ):
+        return {"decision": "deny", "reason": "transition_status_unknown"}
     if any(tr.get("predecessorApprovalId") == aid and accepted_at_or_before(tr, used) for tr in transitions):
         return {"decision": "deny", "reason": "approval_superseded"}
     if use.get("authorityForm") == "renewed":
@@ -141,8 +124,11 @@ def verify(record, base_dir):
         if not all(renewal_binds(tr, a, presented) for tr in establishing):
             return {"decision": "deny", "reason": "renewal_binding_invalid"}
     keys = record.get("trustedKeys") if isinstance(record.get("trustedKeys"), dict) else {}
-    if a.get("keyId") is None or keys.get(a.get("approver")) != a.get("keyId"):
+    retired = [] if legacy_0363 else matching_retired_keys(record, a)
+    if a.get("keyId") is None or (keys.get(a.get("approver")) != a.get("keyId") and not retired):
         return {"decision": "deny", "reason": "key_not_bound"}
+    if retired and not issued_before_retirement(a, retired):
+        return {"decision": "deny", "reason": "key_retired"}
     if use.get("principal") is None or use.get("principal") != a.get("principal"):
         return {"decision": "deny", "reason": "principal_mismatch"}
     if use.get("event") != a.get("event") or use.get("phase") != a.get("phase"):
@@ -179,13 +165,13 @@ def verify(record, base_dir):
     return {"decision": "allow", "reason": "bound"}
 
 
-def judge(corpus, report_path=None):
+def judge(corpus, report_path=None, *, legacy_0363=False):
     m = json.load(open(os.path.join(corpus, "MANIFEST.json")))
     rows, agree = [], 0
     for v in m["vectors"]:
         d = os.path.join(corpus, v["path"])
         record = json.load(open(os.path.join(d, "record.json")))
-        got = verify(record, d)
+        got = verify(record, d, legacy_0363=legacy_0363)
         ok = got == v["expected"]
         agree += ok
         rows.append({"id": v["id"], "expected": v["expected"], "got": got, "agree": ok, "edit": v.get("edit", "")})
@@ -195,7 +181,8 @@ def judge(corpus, report_path=None):
     print(f"# {m['suite']}: {agree}/{n} cases agree with MANIFEST on decision and reason")
     if report_path:
         json.dump({"corpus": m["suite"], "contractId": m.get("contractId"), "corpusDigest": m.get("corpusDigest"),
-                   "counts": m.get("counts"), "checks": 16, "cases": n, "agree": agree, "rows": rows},
+                   "counts": m.get("counts"), "checks": 16 if legacy_0363 else 22,
+                   "cases": n, "agree": agree, "rows": rows},
                   open(report_path, "w"), indent=1)
     return 0 if agree == n else 1
 
@@ -206,11 +193,13 @@ if __name__ == "__main__":
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--corpus")
     ap.add_argument("--report")
+    ap.add_argument("--legacy-0363", action="store_true", help="replay archived 0.36.3 rules")
     a = ap.parse_args()
     if a.corpus:
-        sys.exit(judge(a.corpus, a.report))
+        sys.exit(judge(a.corpus, a.report, legacy_0363=a.legacy_0363))
     if not a.record:
         ap.error("record.json or --corpus")
-    out = verify(json.load(open(a.record)), os.path.dirname(os.path.abspath(a.record)))
+    out = verify(json.load(open(a.record)), os.path.dirname(os.path.abspath(a.record)),
+                 legacy_0363=a.legacy_0363)
     print(json.dumps(out))
     sys.exit(0 if out["decision"] == "allow" else 1)

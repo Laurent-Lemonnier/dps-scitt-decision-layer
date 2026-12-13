@@ -58,8 +58,8 @@ Readings taken where the README leaves a choice (none is settled by a vector):
     the same shape as consumption.asset (CAIP-19 id and decimals), payee a
     digest, source the string "chain" (the README names "signed-payload" as
     consumption-value-invalid, CS47; any other value is read the same way, since
-    only the chain shows what moved), transaction a non-empty string whose form
-    is the chain's and is not checked.
+    only the chain shows what moved), transaction a non-empty string at the time
+    of that replay. Revision -04 defines the empty-string case described below.
   - Value validity is read before the comparisons: a settled read from the
     signed payload is not a settlement, so no exceeds/differs code is derived
     from it. Then settled.amount above requested is consumption-settled-exceeds
@@ -142,6 +142,17 @@ in the order each text gives ("add after the delegation check, in this order").
   -03's boundary (an age equal to maxAge is fresh, FR2) and reads malformed
   (evaluation-inconsistent), one of the two readings the README allows.
 
+Corpus 0.41.0 uses the published revision -04 and also exercises four proposed
+texts. Section 5.9 treats a zero settlement with no transaction as valid while
+its own permit remains held with an RFC 3339 deadline. Across the ledger,
+release requires an observed effect or a later decision reported at or after
+the deadline. The proposed deadline text requires strictly after. The
+proposed freshness and principal rules are used only for corpus members that
+cite those proposals. The reported delegation-root thumbprint identifies the
+key in a singleton JWK set and does not establish a binding to a party.
+For sets, Section 4.9 is applied to the outer JSON before the records and
+requires every record to pass before cross-record checks run.
+
 Usage: gilda_verify_independent.py --corpus DIR [--report out.json]
        gilda_verify_independent.py MEMBER.json --json [--manifest MANIFEST.json]   (exit 0 valid, 1 malformed;
        one member per call, one JSON object on stdout, the external-verifier shape of the agent-evidence-vectors
@@ -158,6 +169,7 @@ import os
 import re
 import sys
 from fractions import Fraction
+from urllib.parse import urlsplit
 
 # Local candidate addition, 2026-10-30: check supplied aggregation inputs
 # separately from signed-record validity. Not part of the 2026-10-29 replay.
@@ -228,6 +240,9 @@ COMMITMENT_MEMBERS = ["committedAt", "witnessNonce", "commitmentDigest", "keyid"
 WRITE_MEMBERS = ["path", "preStateDigest", "postStateDigest", "requestDigest", "inScope"]
 REMEDIATION_MEMBERS = ["cause", "signalReceivedAt", "enforcedAt", "enforcement"]
 CONSUMPTION_MEMBERS = ["limitDigest", "unit", "limit", "consumed", "reserved", "requested", "held", "stateRevision"]
+PROPOSED_EVALUATION = "docs/proposals/audit-record-04-evaluated-at.md"
+PROPOSED_PRINCIPAL = "docs/proposals/audit-record-04-principal.md"
+PROPOSED_DEADLINE = "docs/proposals/audit-record-05-deadline-boundary.md"
 
 
 class Malformed(Exception):
@@ -315,7 +330,8 @@ def parse_strict(raw_bytes):
 
     try:
         text = raw_bytes.decode("utf-8")
-        value = json.loads(text, object_pairs_hook=pairs, parse_int=parse_int, parse_float=parse_float)
+        value = json.loads(text, object_pairs_hook=pairs, parse_int=parse_int, parse_float=parse_float,
+                           parse_constant=parse_float)
     except Malformed:
         raise
     except RecursionError:
@@ -394,7 +410,7 @@ def distinct_strings(v):
 def jwk_thumbprint(key):
     """RFC 7638: the required public members of the key type, lexicographic order, no whitespace, SHA-256, base64url
     without padding. None when the key is not a JWK of kty RSA, EC or OKP with those members as strings."""
-    if not isinstance(key, dict) or key.get("kty") not in JWK_PUBLIC_MEMBERS:
+    if not isinstance(key, dict) or not isinstance(key.get("kty"), str) or key["kty"] not in JWK_PUBLIC_MEMBERS:
         return None
     members = JWK_PUBLIC_MEMBERS[key["kty"]]
     if any(not isinstance(key.get(m), str) for m in members):
@@ -403,15 +419,33 @@ def jwk_thumbprint(key):
     return base64.urlsafe_b64encode(hashlib.sha256(raw).digest()).rstrip(b"=").decode("ascii")
 
 
-def verify_principal(p, reported_at):
-    """The authenticated principal (proposed -04 text, PR1 to PR11): membership, forms, then the text's five checks in its
-    order. Returns nothing; raises Malformed with the codes the text names."""
+def issuer_provider(issuer):
+    """Derive a provider from a recognized issuer host or Keycloak realm path."""
+    url = urlsplit(issuer)
+    if issuer in {"https://self-issued.me", "https://self-issued.me/v2"}:
+        return "self_issued"
+    host = url.hostname or ""
+    if host.endswith((".okta.com", ".oktapreview.com", ".okta-emea.com", ".okta-gov.com")):
+        return "okta"
+    if host in {"login.microsoftonline.com", "login.microsoftonline.us", "login.chinacloudapi.cn", "sts.windows.net"} \
+            or host.endswith(".ciamlogin.com"):
+        return "entra"
+    if host.endswith(".auth0.com"):
+        return "auth0"
+    if re.fullmatch(r"/(?:auth/)?realms/[^/]+", url.path):
+        return "keycloak"
+    return "other"
+
+
+def verify_principal(p, reported_at, *, proposed=False):
+    """Check principal membership, forms and binding in the draft's order."""
     pr = p["principal"]
     if not isinstance(pr, dict):
         raise Malformed("principal-malformed")
     if PRINCIPAL_MEMBERS - set(pr):
         raise Malformed("principal-member-missing")          # vector PR7
-    if set(pr) - PRINCIPAL_MEMBERS - {"tenant"}:
+    optional_members = {"tenant", "identityProvider", "pinnedThumbprint"} if proposed else {"tenant"}
+    if set(pr) - PRINCIPAL_MEMBERS - optional_members:
         raise Malformed("principal-member-unknown")          # vector PR11 (the raw token in a member the text does not define)
     try:
         issued, expires = t(pr["issuedAt"]), t(pr["expiresAt"])
@@ -423,7 +457,7 @@ def verify_principal(p, reported_at):
             and distinct_strings(pr["audience"]) and pr["authMethod"] in PRINCIPAL_AUTH_METHODS
             and pr["source"] in PRINCIPAL_SOURCES and is_hex64(pr["tokenDigest"]) and is_hex64(pr["jwksDigest"])
             and expires > issued
-            and isinstance(key, dict) and key.get("kty") in JWK_PUBLIC_MEMBERS
+            and isinstance(key, dict) and isinstance(key.get("kty"), str) and key["kty"] in JWK_PUBLIC_MEMBERS
             and all(isinstance(key.get(m), str) for m in JWK_PUBLIC_MEMBERS[key["kty"]])
             and not (set(key) & JWK_PRIVATE_MEMBERS)
             and isinstance(pr["keyThumbprint"], str) and re.fullmatch(r"[A-Za-z0-9_-]{43}", pr["keyThumbprint"])
@@ -441,6 +475,22 @@ def verify_principal(p, reported_at):
         raise Malformed("principal-kid-mismatch")            # vector PR9
     if jwk_thumbprint(key) != pr["keyThumbprint"]:
         raise Malformed("principal-thumbprint-mismatch")     # vector PR4
+    if "identityProvider" in pr:
+        provider = pr["identityProvider"]
+        if not isinstance(provider, str) or provider not in {"okta", "entra", "auth0", "keycloak", "self_issued", "other"}:
+            raise Malformed("principal-malformed")
+        try:
+            derived = issuer_provider(pr["issuer"])
+        except ValueError:
+            raise Malformed("principal-malformed") from None
+        if derived != "other" and provider != derived:
+            raise Malformed("principal-provider-mismatch")
+    if "pinnedThumbprint" in pr:
+        pin = pr["pinnedThumbprint"]
+        if not isinstance(pin, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", pin):
+            raise Malformed("principal-malformed")
+        if pin != pr["keyThumbprint"]:
+            raise Malformed("principal-pin-mismatch")
 
 
 def verify_data_subject(p):
@@ -490,17 +540,17 @@ class Report:
         return "malformed" if self.codes else "valid"
 
 
-def verify_envelope(env, keys):
+def verify_envelope(env, keys, proposal=None):
     """Judge one DSSE envelope. keys: {keyid: 32-byte public key}."""
     rep = Report()
     try:
-        _verify(env, keys, rep)
+        _verify(env, keys, rep, proposal)
     except Malformed as e:
         rep.add(e.code)
     return rep
 
 
-def _verify(env, keys, rep):
+def _verify(env, keys, rep, proposal):
     if not isinstance(env, dict) or env.get("payloadType") != PAYLOAD_TYPE or not isinstance(env.get("signatures"), list):
         raise Malformed("envelope-unreadable")
     try:
@@ -633,6 +683,12 @@ def _verify(env, keys, rep):
         raise Malformed("evaluation-malformed")
     seen = set()
     reported_at = t(p["decision"]["reportedAt"])
+    reference_time = reported_at
+    at_horizon_stale = proposal == PROPOSED_EVALUATION
+    if at_horizon_stale and "evaluatedAt" in p["decision"]:
+        reference_time = t(p["decision"]["evaluatedAt"])
+        if (reference_time - reported_at).total_seconds() > SKEW:
+            raise Malformed("evaluation-result-after-decision")
     unavailable = []
     for e in ev["inputs"]:
         if set(e) - {"input", "lastResult", "maxAge", "consumption"}:
@@ -646,9 +702,10 @@ def _verify(env, keys, rep):
             unavailable.append(e["input"])
         else:
             lr = t(e["lastResult"])
-            if (lr - reported_at).total_seconds() > SKEW:
+            if (lr - reference_time).total_seconds() > SKEW:
                 raise Malformed("evaluation-result-after-decision")
-            if (reported_at - lr).total_seconds() > e["maxAge"]:
+            age = (reference_time - lr).total_seconds()
+            if age > e["maxAge"] or (at_horizon_stale and age == e["maxAge"]):
                 unavailable.append(e["input"])
         if "consumption" in e and e["input"] != "consumption-state":
             raise Malformed("consumption-misplaced")
@@ -704,23 +761,27 @@ def _verify(env, keys, rep):
             for h in c["held"]:
                 if not isinstance(h, dict) or any(k not in h for k in ("operationKey", "requestDigest", "amount")) or not nonneg_int(h["amount"]):
                     raise Malformed("consumption-value-invalid")
-                if set(h) - {"operationKey", "requestDigest", "amount", "payee"}:
-                    raise Malformed("consumption-malformed")   # vector X6 (payee allowed since 0.35.0, CS41)
+                if set(h) - {"operationKey", "requestDigest", "amount", "payee", "deadline"}:
+                    raise Malformed("consumption-malformed")   # vector X6
                 if "payee" in h and not is_hex64(h["payee"]):
                     raise Malformed("consumption-value-invalid")
+                if "deadline" in h:
+                    try:
+                        t(h["deadline"])
+                    except Malformed:
+                        raise Malformed("consumption-value-invalid") from None
                 if h["operationKey"] in keys_seen:
                     raise Malformed("consumption-held-key-repeated")
                 keys_seen.add(h["operationKey"])
             if sum(h["amount"] for h in c["held"]) != c["reserved"]:
                 raise Malformed("consumption-reserved-mismatch")
-            # the settled terms (corpus README, CS43 to CS47): exactly five members, read from the chain through the
-            # transaction the server returned, beside the approved terms requested, asset and payee carry
+            # -04 §5.9: the settled terms are read from the chain. A zero settlement moves nothing and has no transaction.
             if "settled" in c:
                 s = c["settled"]
                 if not isinstance(s, dict) or set(s) != {"amount", "asset", "payee", "source", "transaction"}:
                     raise Malformed("consumption-malformed")
-                if not nonneg_int(s["amount"]) or not valid_asset(s["asset"]) or not is_hex64(s["payee"]) \
-                        or not isinstance(s["transaction"], str) or s["transaction"] == "":
+                if (not nonneg_int(s["amount"]) or not valid_asset(s["asset"]) or not is_hex64(s["payee"])
+                        or not isinstance(s["transaction"], str) or (s["transaction"] == "") != (s["amount"] == 0)):
                     raise Malformed("consumption-value-invalid")
                 if s["source"] != "chain":
                     raise Malformed("consumption-value-invalid")   # vector CS47: signed-payload shows what was approved
@@ -729,6 +790,8 @@ def _verify(env, keys, rep):
                 if s["asset"] != c.get("asset") or s["payee"] != c.get("payee"):
                     raise Malformed("consumption-settled-differs")   # vectors CS45, CS46
             held = [h for h in c["held"] if h["operationKey"] == p["decision"]["operationKey"]]
+            if c.get("settled", {}).get("amount") == 0 and not (held and "deadline" in held[0]):
+                raise Malformed("consumption-value-invalid")   # -04 §5.9, CS52
             if held:
                 if held[0]["requestDigest"] != p["decision"]["requestDigest"] or held[0]["amount"] != c["requested"]:
                     raise Malformed("consumption-key-reused")
@@ -751,7 +814,7 @@ def _verify(env, keys, rep):
     # the two optional members of the proposed -04 texts (corpus 0.36.3), "after the delegation check, in this order":
     # the authenticated principal (PR1 to PR11), then whose data the call touched and why (DS1 to DS10)
     if "principal" in p:
-        verify_principal(p, reported_at)
+        verify_principal(p, reported_at, proposed=proposal == PROPOSED_PRINCIPAL)
     if "dataSubject" in p:
         verify_data_subject(p)
 
@@ -849,15 +912,16 @@ def _verify(env, keys, rep):
 
 # ---------------------------------------------------------------- sets (5.9, 5.10)
 
-def verify_set(records, keys):
-    reps = [verify_envelope(r, keys) for r in records]
+def verify_set(records, keys, proposal=None):
+    reps = [verify_envelope(r, keys, proposal) for r in records]
     codes, missing = [], []
-    good = [r for r in reps if r.verdict == "valid"]
-    if len(good) < len(reps):
-        codes.append("set-record-malformed")   # vector X18: a set holding a malformed record
+    within_limit = [r.within_limit for r in reps]
+    if any(r.verdict == "malformed" for r in reps):
+        return reps, {"codes": ["set-record-malformed"], "verdict": "malformed", "missing": [],
+                      "withinLimit": within_limit}
     # consumption across records under one limitDigest, ordered by stateRevision
     cons = []
-    for r in good:
+    for r in reps:
         p = r.statement["predicate"]
         for e in p["evaluation"]["inputs"]:
             if "consumption" in e:
@@ -883,10 +947,16 @@ def verify_set(records, keys):
 
     def denomination(c):
         return ("unit", c["unit"]) if "unit" in c else ("asset", c["asset"]["id"], c["asset"]["decimals"])
-    for lim, items in by_ledger.items():
-        # Section 5.9, across the records of one ledger, followed by operationKey.
-        # A permit stays held until a record of the same operation shows none or occurred.
+    for items in by_ledger.values():
+        # Section 5.9: none or occurred normally releases the hold. A zero settlement keeps its live authorization.
         settled = {p["decision"]["operationKey"] for _, p, _ in items if p["effect"]["observed"] in ("none", "occurred")}
+        occurred = {p["decision"]["operationKey"] for _, p, _ in items if p["effect"]["observed"] == "occurred"}
+        zero_holds = {}
+        for rev, p, c in items:
+            if c.get("settled", {}).get("amount") == 0:
+                own = p["decision"]["operationKey"]
+                hold = next(h for h in c["held"] if h["operationKey"] == own)
+                zero_holds.setdefault(own, []).append((rev, t(hold["deadline"])))
         if len({denomination(c) for _, _, c in items}) > 1 and "consumption-set-asset-mismatch" not in codes:
             codes.append("consumption-set-asset-mismatch")   # one ledger counts one denomination (CS38, CS39)
         for rev, p, c in items:
@@ -902,7 +972,16 @@ def verify_set(records, keys):
                         # already held an unsettled permit, and omits that permit from its own held
                         if "consumption-set-stale-revision" not in codes:
                             codes.append("consumption-set-stale-revision")
-                    if rev2 < rev and k not in settled:
+                    if rev2 >= rev:
+                        continue
+                    deadlines = [deadline for zero_rev, deadline in zero_holds.get(k, []) if zero_rev < rev]
+                    release_shown = k in settled
+                    if deadlines:
+                        reported_at = t(p["decision"]["reportedAt"])
+                        deadline = max(deadlines)
+                        expired = reported_at > deadline or (proposal != PROPOSED_DEADLINE and reported_at == deadline)
+                        release_shown = k in occurred or expired
+                    if not release_shown:
                         # vector CS8: released from held with no record of that operation
                         # showing none or occurred
                         if "consumption-set-release-unshown" not in codes:
@@ -940,7 +1019,7 @@ def verify_set(records, keys):
             codes.append("consumption-set-retry-as-new")
     # sequence: same boundary and same signing key
     series = {}
-    for r in good:
+    for r in reps:
         sq = r.statement["predicate"].get("sequence")
         if isinstance(sq, dict):
             series.setdefault((sq["boundary"], r.keyid), {}).setdefault(sq["seq"], set()).add(r.identity)
@@ -951,7 +1030,7 @@ def verify_set(records, keys):
             if n not in seqs:
                 missing.append({"boundary": boundary, "seq": n})
     return reps, {"codes": codes, "verdict": "malformed" if codes else "valid", "missing": missing,
-                  "withinLimit": [r.within_limit for r in reps]}
+                  "withinLimit": within_limit}
 
 
 # ---------------------------------------------------------------- anchors (4.7.2)
@@ -1216,14 +1295,21 @@ def verify_retained(env, entry, keys, trust):
             if material is not None and sha256_hex(material) != root_digest:
                 codes.append("entry-delegation-root-mismatch")
             elif material is not None:
-                alg = None
-                try:
-                    jwks = json.loads(material)
-                    k = jwks["keys"][0]
-                    alg = "Ed25519" if k.get("kty") == "OKP" and k.get("crv") == "Ed25519" else k.get("alg")
-                except Exception:
-                    pass
-                dating["delegationRoot"] = {"result": "established", "algorithm": alg}
+                root_result = {"result": "established", "algorithm": None}
+                if roots[0].get("mediaType") == "application/jwk-set+json":
+                    root_result["binding"] = "not-established"
+                    try:
+                        jwks = parse_strict(material)
+                    except Malformed:
+                        jwks = None
+                    jwks_keys = jwks.get("keys") if isinstance(jwks, dict) else None
+                    if isinstance(jwks_keys, list) and len(jwks_keys) == 1 and isinstance(jwks_keys[0], dict):
+                        key = jwks_keys[0]
+                        root_result["algorithm"] = key.get("crv") if key.get("kty") in ("EC", "OKP") else key.get("kty")
+                        thumbprint = jwk_thumbprint(key)
+                        if thumbprint is not None:
+                            root_result["keyThumbprint"] = thumbprint
+                dating["delegationRoot"] = root_result
     except Malformed as e:
         codes.append(e.code)
         dating.pop("datedAt", None)
@@ -1302,17 +1388,22 @@ def check_aggregation(rep, aggregation):
         return {"status": "invalid-input", "reason": "invalid-aggregation-data"}
 
 
-def evaluate(doc, keys, trust):
+def evaluate(doc, keys, trust, *, set_member=False, proposal=None):
     """One member, judged alone: a set (records), a retained record (envelope + retention) or a
     single envelope. Returns what the member yields and nothing about what the MANIFEST expects, so
     judge() and the --json mode (one member per call, the shape the harness's external-verifier
     contract reads: a verdict and the refusal codes) read the same evaluation."""
-    if "records" in doc:
-        reps, setres = verify_set(doc["records"], keys)
+    if set_member or (isinstance(doc, dict) and "records" in doc):
+        if not isinstance(doc, dict) or not isinstance(doc.get("records"), list):
+            setres = {"verdict": "malformed", "codes": ["set-unreadable"]}
+            return {"verdict": "malformed", "codes": [], "tier": None,
+                    "rep": Report(), "set": setres, "dating": None}
+        reps, setres = verify_set(doc["records"], keys, proposal)
         verdict = "malformed" if any(r.verdict == "malformed" for r in reps) else "valid"
-        return {"verdict": verdict, "codes": [c for r in reps for c in r.codes], "tier": reps[0].derived_tier,
-                "rep": reps[0], "set": setres, "dating": None}
-    if "envelope" in doc:
+        rep = reps[0] if reps else Report()
+        return {"verdict": verdict, "codes": [c for r in reps for c in r.codes], "tier": rep.derived_tier,
+                "rep": rep, "set": setres, "dating": None}
+    if isinstance(doc, dict) and "envelope" in doc:
         if "retention" in doc:
             rep, dating = verify_retained(doc["envelope"], doc["retention"], keys, trust)
             verdict, codes = rep.verdict, rep.codes
@@ -1321,8 +1412,22 @@ def evaluate(doc, keys, trust):
             verdict, codes = "malformed", ["retained-unreadable"]
             dating = {"codes": ["retained-unreadable"], "entry": "malformed", "delegationRoot": {"result": "not-established"}, "notAttempted": []}
         return {"verdict": verdict, "codes": codes, "tier": rep.derived_tier, "rep": rep, "set": None, "dating": dating}
-    rep = verify_envelope(doc, keys)
+    rep = verify_envelope(doc, keys, proposal)
     return {"verdict": rep.verdict, "codes": rep.codes, "tier": rep.derived_tier, "rep": rep, "set": None, "dating": None}
+
+
+def evaluate_member_path(path, keys, trust, proposal=None):
+    set_member = os.path.basename(os.path.dirname(os.path.abspath(path))) == "sets"
+    with open(path, "rb") as stream:
+        raw = stream.read()
+    if set_member:
+        try:
+            doc = parse_strict(raw)
+        except Malformed:
+            doc = None
+    else:
+        doc = json.loads(raw)
+    return evaluate(doc, keys, trust, set_member=set_member, proposal=proposal)
 
 
 def judge(corpus, report_path=None):
@@ -1334,12 +1439,11 @@ def judge(corpus, report_path=None):
     aggregation_members, aggregation_matched = 0, 0
     for v in m["vectors"]:
         exp = v["expected"]
-        with open(os.path.join(corpus, v["file"])) as stream:
-            doc = json.load(stream)
         notes = []
-        ev = evaluate(doc, keys, m.get("anchorTrust", {}))
+        ev = evaluate_member_path(os.path.join(corpus, v["file"]), keys, m.get("anchorTrust", {}),
+                                  v.get("proposed", {}).get("text"))
         rep, verdict, codes, tier = ev["rep"], ev["verdict"], ev["codes"], ev["tier"]
-        if "records" in doc:
+        if ev["set"] is not None:
             setres = ev["set"]
             ok = verdict == exp.get("verdict", "valid")
             es = exp.get("set", {})
@@ -1350,7 +1454,7 @@ def judge(corpus, report_path=None):
                 if "withinLimit" in es:
                     ok = ok and es["withinLimit"] == setres["withinLimit"]
                 notes.append(f"set={setres['codes'] or setres['verdict']}")
-        elif "envelope" in doc:
+        elif ev["dating"] is not None:
             dating = ev["dating"]
             ok = verdict == exp.get("verdict", "valid")
             ed = exp.get("dating", {})
@@ -1359,9 +1463,8 @@ def judge(corpus, report_path=None):
             ok = ok and ed.get("entry") == dating.get("entry")
             ok = ok and ed.get("receipt") == dating.get("receipt")
             if "delegationRoot" in ed:
-                ok = ok and ed["delegationRoot"].get("result") == dating.get("delegationRoot", {}).get("result")
-                if "algorithm" in ed["delegationRoot"]:
-                    ok = ok and ed["delegationRoot"]["algorithm"] == dating["delegationRoot"].get("algorithm")
+                ok = ok and all(dating.get("delegationRoot", {}).get(k) == value
+                                for k, value in ed["delegationRoot"].items())
             if dating["notAttempted"]:
                 partial += 1
             notes.append("dating=" + (",".join(dating["codes"]) or "well-formed") + (" datedAt=" + dating["datedAt"] if "datedAt" in dating else " not dated"))
@@ -1377,13 +1480,13 @@ def judge(corpus, report_path=None):
                 first_agree += 1
         if "derivedTier" in exp and verdict == "valid":
             ok = ok and exp["derivedTier"] == tier
-        if "withinLimit" in exp and "records" not in doc:
+        if "withinLimit" in exp and ev["set"] is None:
             ok = ok and exp["withinLimit"] == rep.within_limit
         aggregation = {"status": "not-applicable"}
         if "aggregation" in v:
             aggregation_members += 1
             aggregation = (check_aggregation(rep, v["aggregation"]) if
-                           "records" not in doc and "envelope" not in doc else
+                           ev["set"] is None and ev["dating"] is None else
                            {"status": "not-checked", "reason": "single-envelope-only"})
             aggregation_matched += aggregation["status"] == "match"
         agree += ok
@@ -1433,17 +1536,19 @@ def judge_member(member_path, manifest_path=None):
     refuses a named verifier on it (exit 2); this is the shape it will be given the day it does. The object carries
     the member's verdict, its refusal codes in the order they were raised, the recomputed tier and, when the member
     is a set or a retained record, the set result or the whole dating result. The verdicts are judge()'s."""
-    with open(manifest_path or find_manifest(member_path)) as stream:
+    manifest_path = manifest_path or find_manifest(member_path)
+    with open(manifest_path) as stream:
         m = json.load(stream)
     keys = {v["keyid"]: bytes.fromhex(v["publicKey"]) for v in m["keys"].values()}
-    with open(member_path) as stream:
-        doc = json.load(stream)
-    ev = evaluate(doc, keys, m.get("anchorTrust", {}))
+    # Corpus metadata chooses the text to apply. Verification does not use expected outcomes.
+    member = os.path.relpath(member_path, os.path.dirname(os.path.abspath(manifest_path)))
+    proposal = next((v.get("proposed", {}).get("text") for v in m.get("vectors", []) if v["file"] == member), None)
+    ev = evaluate_member_path(member_path, keys, m.get("anchorTrust", {}), proposal)
     out = {"verdict": ev["verdict"], "codes": list(ev["codes"]), "derivedTier": ev["tier"],
            "primaryCode": ev["codes"][0] if ev["codes"] else None}
     if ev["set"] is not None:
         out["set"] = ev["set"]
-    elif "envelope" not in doc and ev["rep"].within_limit is not None:
+    elif ev["dating"] is None and ev["rep"].within_limit is not None:
         out["withinLimit"] = ev["rep"].within_limit
     if ev["dating"] is not None:
         out["dating"] = {k: v for k, v in ev["dating"].items()}
