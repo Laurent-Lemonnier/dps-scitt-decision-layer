@@ -9,13 +9,8 @@ name: gilda-vectors
 # code is pinned by the `uses:` ref, which cannot read a file: Dependabot's github-actions entry bumps it, and the
 # `pins` job prints a warning when the two differ until both are bumped.
 #
-# Corpora. vectors-approval-binding has an external-verifier contract (`<verifier> record.json --json`, one JSON object
-# carrying decision and reason, exit 0 allow / 1 deny), so the Action drives approval_binding_verify_independent.py
-# directly. vectors-agent-audit-record has none at 0.36.3: the harness refuses a named verifier on it with exit 2
-# ("judged only by this package's own reader and has no external-verifier contract"), so for that corpus the job runs
-# gilda_verify_independent.py over the pinned release's corpus the way interop/run.sh does, then runs the very command
-# the Action would run; the day the release names a contract for the corpus the command returns 0 and the job keeps
-# going through it, and until then the refusal is reported as a notice, never as a pass.
+# Replay both verifiers through the upstream Action. For audit-record, also retain
+# the detailed manifest comparison.
 
 on:
   push:
@@ -37,7 +32,7 @@ permissions:
 
 env:
   # The ref of `uses: probityai/agent-evidence-vectors@...` below; kept here so the pins job can compare it.
-  ACTION_REF: v0.36.3
+  ACTION_REF: v0.41.0
 
 jobs:
   pins:
@@ -65,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: vectors-approval-binding through the Action, verifier approval_binding_verify_independent.py
-        uses: probityai/agent-evidence-vectors@v0.36.3
+        uses: probityai/agent-evidence-vectors@v0.41.0
         with:
           corpus: vectors-approval-binding
           tag: ${{ needs.pins.outputs.tag }}
@@ -81,39 +76,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install the pinned release
-        run: python3 -m pip install --quiet "cryptography>=42" -r interop/requirements-gilda.txt
+      - name: Install the independent verifier's dependencies and the pinned corpus
+        run: |
+          python3 -m venv .gilda-venv
+          .gilda-venv/bin/python -m pip install --quiet "cryptography>=42" -r interop/requirements-gilda.txt
       - name: vectors-agent-audit-record, every member against its MANIFEST (the run.sh route)
         run: |
-          CORPUS=$(python3 -c "import agent_evidence_vectors,os;print(os.path.join(os.path.dirname(agent_evidence_vectors.__file__),'corpora','vectors-agent-audit-record'))")
-          echo "CORPUS=$CORPUS" >> "$GITHUB_ENV"
-          python3 interop/gilda/gilda_verify_independent.py --corpus "$CORPUS" --report interop/gilda/action-audit-record-judge.json | tail -1
-      - name: vectors-agent-audit-record through the harness the Action runs, verifier gilda_verify_independent.py --json
-        run: |
-          # The exact command the Action's "Replay the corpus" step runs. At 0.36.3 the harness names no external-verifier
-          # contract for this corpus and refuses the named verifier (exit 2): reported, not counted as a pass. Any other
-          # outcome than a clean run or that refusal fails the job.
-          set +e
-          agent-evidence-vectors --corpus vectors-agent-audit-record \
-            --verifier "python3 interop/gilda/gilda_verify_independent.py --json" \
-            --report interop/gilda/action-audit-record-report.json 2> harness-stderr.txt
-          status=$?
-          set -e
-          cat harness-stderr.txt
-          if [ "$status" = "0" ]; then
-            echo "the harness drove the verifier over the corpus: this release names an external-verifier contract for it"
-          elif [ "$status" = "2" ] && grep -q "no external-verifier contract" harness-stderr.txt; then
-            echo "::notice::vectors-agent-audit-record has no external-verifier contract at ${{ needs.pins.outputs.tag }}: the harness refused the named verifier (exit 2); the corpus was judged by the step above (every member against its MANIFEST). The --json mode is ready for the day the contract is published."
-          else
-            echo "::error::agent-evidence-vectors exited $status on vectors-agent-audit-record with the named verifier"
-            exit "$status"
-          fi
-      - name: Keep the reports
+          CORPUS=$(.gilda-venv/bin/python -c "import agent_evidence_vectors,os;print(os.path.join(os.path.dirname(agent_evidence_vectors.__file__),'corpora','vectors-agent-audit-record'))")
+          .gilda-venv/bin/python interop/gilda/gilda_verify_independent.py --corpus "$CORPUS" --report interop/gilda/action-audit-record-judge.json
+      - name: Keep the detailed manifest comparison
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gilda-audit-record-report
-          path: |
-            interop/gilda/action-audit-record-judge.json
-            interop/gilda/action-audit-record-report.json
+          name: gilda-audit-record-judge
+          path: interop/gilda/action-audit-record-judge.json
           if-no-files-found: ignore
+      # The Action sets up its own Python; keep the verifier on the interpreter
+      # where its cryptography dependency was installed.
+      - name: vectors-agent-audit-record through the Action, verifier gilda_verify_independent.py
+        uses: probityai/agent-evidence-vectors@v0.41.0
+        with:
+          corpus: vectors-agent-audit-record
+          tag: ${{ needs.pins.outputs.tag }}
+          verifier: .gilda-venv/bin/python interop/gilda/gilda_verify_independent.py
+          artifact-name: gilda-audit-record-report
+          report-path: interop/gilda/action-audit-record-report.json

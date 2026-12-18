@@ -214,7 +214,7 @@ echo "== draft-gilda-audit-agent-audit-record-03, corpus vectors-agent-audit-rec
 CORPUS=$(python3 -c "import agent_evidence_vectors,os;print(os.path.join(os.path.dirname(agent_evidence_vectors.__file__),'corpora','vectors-agent-audit-record'))")
 python3 gilda/gilda_verify_independent.py --corpus "$CORPUS" --report gilda/judge-ci.json | tail -1
 
-echo "== approval-binding/v1 (the same package's vectors-approval-binding contract), verifier written from the corpus README's checks (eleven at 0.31.0, sixteen at 0.35.0: 23/23 here, 36/36 and 37/37 on 0.35.0 and PR #472 in gilda/run-approval-binding-20261107.txt)"
+echo "== approval-binding/v1 (the same package's vectors-approval-binding contract)"
 AB_CORPUS=$(python3 -c "import agent_evidence_vectors,os;print(os.path.join(os.path.dirname(agent_evidence_vectors.__file__),'corpora','vectors-approval-binding'))")
 python3 gilda/approval_binding_verify_independent.py --corpus "$AB_CORPUS" --report gilda/judge-approval-binding-ci.json | tail -1
 # Local candidate addition (2026-10-30): source-to-record aggregation controls.
