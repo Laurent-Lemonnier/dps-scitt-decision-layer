@@ -238,9 +238,10 @@ par `scripts/action-summary.py` qui exige `rail: external` et `verifier.vectorsE
 
 Le workflow épingle le paquet et l'Action à la même version. Le corpus
 d'approbation exerce les 22 contrôles du contrat à cette version. Le corpus
-d'audit est rejoué par comparaison directe et par le nouveau contrat du
-lecteur externe. Les deux modes vérifient les données avec notre lecteur.
-Les résultats attendus servent à comparer les sorties après le rejeu.
+d'audit est rejoué par comparaison directe au MANIFEST et par l'Action
+`probityai/agent-evidence-vectors@v0.41.0`, qui appelle notre lecteur une
+fois par membre et ajoute `--json`. La comparaison directe conserve ses
+contrôles détaillés et produit un rapport distinct du rapport de l'Action.
 
 Le lecteur audit distingue le texte publié des propositions indiquées par
 les métadonnées du corpus. Il recalcule notamment la fraîcheur, le maintien

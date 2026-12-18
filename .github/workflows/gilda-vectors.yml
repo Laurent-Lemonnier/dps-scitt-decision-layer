@@ -9,8 +9,8 @@ name: gilda-vectors
 # code is pinned by the `uses:` ref, which cannot read a file: Dependabot's github-actions entry bumps it, and the
 # `pins` job prints a warning when the two differ until both are bumped.
 #
-# Replay approval-binding through the upstream Action. For audit-record, retain both the
-# detailed manifest comparison and the external verifier contract introduced after 0.36.3.
+# Replay both verifiers through the upstream Action. For audit-record, also retain
+# the detailed manifest comparison.
 
 on:
   push:
@@ -76,23 +76,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install the pinned release
-        run: python3 -m pip install --quiet "cryptography>=42" -r interop/requirements-gilda.txt
+      - name: Install the independent verifier's dependencies and the pinned corpus
+        run: |
+          python3 -m venv .gilda-venv
+          .gilda-venv/bin/python -m pip install --quiet "cryptography>=42" -r interop/requirements-gilda.txt
       - name: vectors-agent-audit-record, every member against its MANIFEST (the run.sh route)
         run: |
-          CORPUS=$(python3 -c "import agent_evidence_vectors,os;print(os.path.join(os.path.dirname(agent_evidence_vectors.__file__),'corpora','vectors-agent-audit-record'))")
-          python3 interop/gilda/gilda_verify_independent.py --corpus "$CORPUS" --report interop/gilda/action-audit-record-judge.json
-      - name: vectors-agent-audit-record through the harness the Action runs, verifier gilda_verify_independent.py --json
-        run: |
-          agent-evidence-vectors --corpus vectors-agent-audit-record \
-            --verifier "python3 interop/gilda/gilda_verify_independent.py --json" \
-            --report interop/gilda/action-audit-record-report.json
-      - name: Keep the reports
+          CORPUS=$(.gilda-venv/bin/python -c "import agent_evidence_vectors,os;print(os.path.join(os.path.dirname(agent_evidence_vectors.__file__),'corpora','vectors-agent-audit-record'))")
+          .gilda-venv/bin/python interop/gilda/gilda_verify_independent.py --corpus "$CORPUS" --report interop/gilda/action-audit-record-judge.json
+      - name: Keep the detailed manifest comparison
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gilda-audit-record-report
-          path: |
-            interop/gilda/action-audit-record-judge.json
-            interop/gilda/action-audit-record-report.json
+          name: gilda-audit-record-judge
+          path: interop/gilda/action-audit-record-judge.json
           if-no-files-found: ignore
+      # The Action sets up its own Python; keep the verifier on the interpreter
+      # where its cryptography dependency was installed.
+      - name: vectors-agent-audit-record through the Action, verifier gilda_verify_independent.py
+        uses: probityai/agent-evidence-vectors@v0.41.0
+        with:
+          corpus: vectors-agent-audit-record
+          tag: ${{ needs.pins.outputs.tag }}
+          verifier: .gilda-venv/bin/python interop/gilda/gilda_verify_independent.py
+          artifact-name: gilda-audit-record-report
+          report-path: interop/gilda/action-audit-record-report.json
