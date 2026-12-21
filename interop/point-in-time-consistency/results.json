@@ -1,0 +1,38 @@
+{
+ "1_block_names_entry": true,
+ "2_audit_hash_recomputes": true,
+ "3_inclusion_in_anchored_tree": true,
+ "4_ots_starts_from": "root bytes",
+ "5_headers_agree": true,
+ "6_header_is_the_named_block": true,
+ "7_ots_commits_to_header_merkle_root": true,
+ "8_header_time_utc": "2026-12-11T23:08:17Z",
+ "9_proof_is_for_anchored_size": true,
+ "10_consistent_anchored_to_current": true,
+ "current": {
+  "tree_size": 91229,
+  "root": "63c15cce472c5793a66e1b6b449ee7cda409afeac88fae55689f487b02561af2"
+ },
+ "negatives_all_rejected": true,
+ "negatives": {
+  "one_path_hash_changed": false,
+  "path_truncated": false,
+  "first_size_minus_one": false,
+  "other_anchored_root": false,
+  "other_current_root": false,
+  "roots_swapped": false,
+  "inclusion_wrong_index": false,
+  "inclusion_raw_bytes_leaf": false
+ },
+ "size_latitude": {
+  "first_sizes_accepted": [
+   76188,
+   76188
+  ],
+  "second_sizes_accepted": [
+   81921,
+   98304
+  ],
+  "note": "the proof binds the anchored size exactly; it does not bind the current size, which rests on the head as served"
+ }
+}

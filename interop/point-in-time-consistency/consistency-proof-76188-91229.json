@@ -1,0 +1,27 @@
+{
+  "first": 76188,
+  "second": 91229,
+  "first_root": "401b9d6f50a73a9af1e9aee15e63c4a7674b757b6e550678d0c80836eef857b4",
+  "second_root": "63c15cce472c5793a66e1b6b449ee7cda409afeac88fae55689f487b02561af2",
+  "consistency_proof": [
+    "04bf3d2fe08876d5ef6b9f8c2fa3ee2188d911b8f1cf6ab5ea11f94ce64e367a",
+    "cb90dc6555d7cbbda8916c48ca1cbed314d40b5c0035cdd302aa215a48575ea4",
+    "7124c5569eb33c2fad3c1e8d8f11bc74f63375b0808c10155e1ae92abaf3b753",
+    "c2ddc330cc7be48f2d80810a9c2df5c0bfc3c2ab3a5dbab496132f5679b3eb49",
+    "7fbada4c247451bda169ce9908e1e938e7ec6ad5c098f1527272be7ac2a40131",
+    "96040b43d5442e580af3433fc7429fd905976dd86f6406d25c0eabc3df318d55",
+    "938280abd7aa3846003e8b7c2032fba967c3c84834092cb2f87ae2ee832a71d8",
+    "716e648d387b23b2ef5d9a80b4fe9d6a227f3e2dd92b9050ba0dabc72afe23b3",
+    "9944310e903b49f47101b0eef213d3b05f0cb90fb277418dd79795ff2aec744b",
+    "175aaea215d1048bf50db215ab9b314e20c827115b9bf4af183b8938c6913445",
+    "da28f447da3db7e2c8f9a2ae9e9d9c7288d3b25b2bd0f73b54e7374a4a6bf823",
+    "e28ed19e70fb5ede49ea112a84d1db72f01576e3026fc2dd2130393549899776",
+    "970f4fc82afad5b4dee597e3785961e7d97053ef1e8e622d0d1f043134d6101b",
+    "cec4a97907110b953e53b8f6641a04464306f442c29619818f475ee04e7e50d6",
+    "f2b17719431dbb93d720ef58acbfbb127f9ea105e760693db0fe0ff282fdadb2"
+  ],
+  "consistency_version": "1.0",
+  "what_this_proves": "The log at size 76188 is a prefix of the log at size 91229. Nothing was inserted, removed or reordered between them - only appended. That is what append-only actually means, and this is it demonstrated rather than asserted.",
+  "algorithm": "RFC 6962 section 2.1.2",
+  "spec": "/x/consistency/spec"
+}
