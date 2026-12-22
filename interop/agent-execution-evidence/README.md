@@ -38,7 +38,7 @@ at `api.customer.example`):
   receipt is registered individually as a Signed Statement (6.7.4 permits it) with the protected header of Section 5
   (alg EdDSA, content type `application/aee-statement+cbor`, kid, CWT Claims iss, sub = agent_id, `aee_type` as the
   text-string key of 12.2). The six statements and the six receipts form a Bundle (Section 8, keys 1 and 2). No
-  Transparency Service: these are Signed, not Transparent, Statements; no Execution Epoch; no Agent Credential, Policy
+  Transparency Service: these are Signed, not Transparent, Statements; no Execution Epoch in the Bundle; no Agent Credential, Policy
   Pack, Configuration Integrity or Assurance Statement. `out/aee-bundle.cbor`, `out/receipt-N.cbor`, `out/receipts.diag.json`.
 - **DPS side.** A decision record; the attachment **A1** sealed at the approval (proposal by the agent at the moment the
   Harness held the call, review by the finance controller with the view's digest, outcome `approved` with the
@@ -74,6 +74,21 @@ a Signed Statement for every receipt of key 2. The result is **CHECKS_PERFORMED*
 verifier that does not perform a step MUST NOT report PASS", and steps 1 (TS Receipts), 4, 5, 7 and 11 to 17 are not
 performed here. This is not a conformance claim.
 
+## The end of the chain
+
+A valid chain from which the last receipt has been removed is still a valid chain, and A1 on its own is a genuine sealed
+attachment, so neither shows by itself that nothing came later. The reader therefore reports it apart, as
+`CHECKS_PERFORMED_END_NOT_SHOWN` when a Task has no `task_end`: this is not a failure (6.7.1 asks for at most one), and our
+complete examples accept `CHECKS_PERFORMED` only. What would establish the end is a statement the presenter cannot leave
+out: an Execution Epoch (6.7.4: `last_seq`, `count`, `last_hash`) that the verifier obtains from elsewhere, a list of the
+expected stages fixed before the run, or, for A2, its digest in a statement registered separately.
+
+A count placed inside the attachment would not do it: A1 would carry its own count, sealed and right. A `task_end` closes
+its Task and says nothing about the next one (N15). `out/open-task/` is a Task legitimately open: the first three receipts
+and A1. Its bytes are those a presenter would show after removing the rest, so no reader can tell the two apart from them.
+The epoch here (`out/execution-epoch.cose`) is signed with a test key and handed to the verifier directly; no Transparency
+Service is run, and inclusion paths (Bundle key 3) are not read.
+
 The same file reproduces Appendix A from the text: the principal digest of A.3, the policy pack digest, record-hash(0),
 record-hash(1), record-hash(3) (the allow outcome), principal_link, the HTTP call_digest, the Serving Party's principal
 digest and the admission record-hash of A.7 all agree with the published values (9 of 10). record-hash(2) is not
@@ -98,7 +113,7 @@ Route 1: the statement's signature verifies and all four references resolve agai
 Route 2: both references resolve (`proposal_route2.route2.bound`). A probe places the route 1 statement inside the
 Bundle's key 1: his step 3 refuses it (`E_TYPE_MISMATCH`, content type not among 12.1), which is why it lives beside.
 
-## Failing cases (`negatives.py`, 12/12 caught where expected)
+## Failing cases (`negatives.py`, 16/16 caught where expected)
 
 | | changed | fails at |
 |---|---|---|
@@ -114,6 +129,10 @@ Bundle's key 1: his step 3 refuses it (`E_TYPE_MISMATCH`, content type not among
 | N10 | the outcome's request_digest differs from the confirm's | his verifier, `E_TASK` |
 | N11 | the Task ends with the confirm pending | his verifier, `E_TASK` |
 | N12 | route 2: key 30 names another attachment | route 2 not bound (our verifier only) |
+| N13 | the last receipt (`task_end`) is left out | nothing fails: the end is reported as not shown |
+| N14 | the same, and the verifier holds the epoch | seq 5 named as missing |
+| N15 | a second Task is left out whole, and the verifier holds the epoch | seq 6 and 7 named as missing; the Task shown is closed |
+| N16 | A1 presented as the latest state in place of A2 | the Standard verifies it; route 1 not bound, J3, J4 |
 
 In N4, N9 and N10 the joins that read his verifier's pairing (J3, J7) are also false; that is reported, not required.
 
@@ -157,7 +176,7 @@ Section 7 if the TS is to check anything about it. Everything else in this case 
 
 ## What is not shown
 
-No Transparency Service, so no TS Receipts, no Transparent Statements, no inclusion proofs, no Execution Epoch; no Agent
+No Transparency Service, so no TS Receipts, no Transparent Statements, no inclusion proofs, no registered Execution Epoch; no Agent
 Credential, Registration, Policy Pack, Configuration Integrity or Assurance Statements, so steps 4, 5, 11 to 17 are not
 run and the verdict is never PASS; the JSON alternative encoding of 5.1; admission receipts and Linked Verification
 (6.7.2, 6.7.3, 9.1); the author's reference implementation (not fetched, not read). Synthetic data and test keys

@@ -25,8 +25,19 @@ section it comes from. What it covers:
 Not performed, so the result is never PASS (Section 9: "A verifier that does not perform a step MUST NOT report PASS"):
 step 1 (Transparency Service Receipts, label 394: no TS here), steps 4, 5, 11 to 17 (Agent Credential, Registration,
 Policy Pack, Configuration Integrity, Assurance, Status List and admission statements are not built by this case), step
-7 (no Execution Epoch here: the receipts are registered individually, which Section 6.7.4 permits). The result is
-CHECKS_PERFORMED with the list of checks and their verdicts, or FAIL with the first failing error name.
+7 (the receipts are registered individually, which Section 6.7.4 permits; an Execution Epoch the verifier already holds
+can be given, see below). The result is one of:
+
+  CHECKS_PERFORMED                the listed checks hold, every Task shown is closed by its task_end, and no held epoch
+                                  names a later receipt;
+  CHECKS_PERFORMED_END_NOT_SHOWN  the listed checks hold, but a Task has no task_end here, or a held epoch names receipts
+                                  that are not here. Not a failure: the text asks for "at most one task_end", and an open
+                                  Task is legitimate. A policy that needs a finished Task accepts CHECKS_PERFORMED only;
+  FAIL                            with the first failing error name.
+
+A closed Task says nothing about later Tasks: `chain_end` stays "not shown" unless the verifier holds an Execution Epoch
+obtained from someone other than the presenter of the Bundle (held_epochs). A presenter who removes the last receipt can
+also leave the epoch out, so an epoch found in the Bundle itself would not answer the question.
 
 Also here: the reproduction of the Appendix A record-hashes from the diagnostic notation of the text alone.
 
@@ -213,7 +224,7 @@ def verify_chain(receipt_maps, agent_public_key=None):
     ok("seq from 0 by exactly one; prev_hash chains from 32 zero octets by record-hash", "6.7.1; 9 step 6")
     ok("ts non-decreasing along the chain", "6.7; 9 step 9")
     # Tasks (6.7.1)
-    ended = set()
+    ended, tasks = set(), {}
     for s, r in by_seq.items():
         if r[4] == 7:
             if r[11] != s:
@@ -222,6 +233,8 @@ def verify_chain(receipt_maps, agent_public_key=None):
         if r[4] == 1:
             if r[11] != s:
                 raise Fail("E_TASK", f"seq {s}: task_start does not carry its own seq as task_seq")
+            if r[6] == 1:
+                tasks[s] = "end not shown"
             continue
         ts_ = by_seq.get(r[11])
         if ts_ is None or ts_[4] != 1 or ts_[6] != 1 or r[11] >= s:
@@ -232,6 +245,7 @@ def verify_chain(receipt_maps, agent_public_key=None):
             raise Fail("E_TASK", f"seq {s}: principal differs from the Task's task_start")
         if r[4] == 2:
             ended.add(r[11])
+            tasks[r[11]] = f"closed at seq {s}"
     ok("every receipt names an earlier allow task_start of its Task, not ended, with the same principal", "6.7.1")
     # parent_seq (6.7; step 8)
     result_parents = {}
@@ -287,7 +301,50 @@ def verify_chain(receipt_maps, agent_public_key=None):
     ok(f"agent_sig verified on {signed} receipt(s): COSE_Sign1, detached payload = canonical receipt without key 15, "
        "CWT iss and sub = agent_id", "6.7; 9 step 10")
     return {"checks": checks, "record_hashes": {s: record_hash(r).hex() for s, r in by_seq.items()},
-            "confirm_outcomes": outcomes, "confirms_pending": pending}
+            "confirm_outcomes": outcomes, "confirms_pending": pending, "tasks": tasks}
+
+
+def merkle_root(hashes):
+    """RFC 9162 2.1.1 with SHA-256, over record-hashes (6.7.4, epoch_root)."""
+    if len(hashes) == 1:
+        return hashlib.sha256(b"\x00" + hashes[0]).digest()
+    k = 1
+    while k * 2 < len(hashes):
+        k *= 2
+    return hashlib.sha256(b"\x01" + merkle_root(hashes[:k]) + merkle_root(hashes[k:])).digest()
+
+
+def read_held_epochs(epochs, receipts, issuer_public_key):
+    """Section 6.7.4 and the parts of Section 9 step 7 that need no inclusion path, for Execution Epoch Statements the
+    verifier obtained elsewhere than from the presenter. A receipt named by an epoch and absent here is reported, not
+    failed: a Relying Party may lawfully hold a subset. Returns the state of the end of the chain."""
+    hashes = [record_hash(r) for r in receipts]
+    last, missing, previous = -1, set(), None
+    for i, data in enumerate(epochs):
+        e, _ = verify_signed_statement(data, issuer_public_key, f"held epoch {i}")
+        if set(e) != set(range(1, 9)) or e[1] != 6 or not all(type(e[k]) is int and e[k] >= 0 for k in (3, 4, 8)) \
+                or not all(isinstance(e[k], bytes) and len(e[k]) == 32 for k in (5, 6, 7)):
+            raise Fail("E_MALFORMED", f"held epoch {i}: not the map of Section 6.7.4")
+        first, end = e[3], e[4]
+        if end < first or e[8] != end - first + 1:
+            raise Fail("E_EPOCH_ROOT", f"held epoch {i}: count is not last_seq - first_seq + 1")
+        if e[2] != receipts[0][9]:
+            raise Fail("E_EPOCH_ROOT", f"held epoch {i}: another agent_id")
+        if previous and (first != previous[4] + 1 or e[5] != previous[6]):
+            raise Fail("E_EPOCH_ROOT", f"held epoch {i}: not continuous with the one before it")
+        if first < len(receipts) and receipts[first][3] != e[5]:
+            raise Fail("E_EPOCH_ROOT", f"held epoch {i}: first_prev_hash differs from the receipt at seq {first}")
+        if end < len(receipts):
+            if hashes[end] != e[6] or merkle_root(hashes[first:end + 1]) != e[7]:
+                raise Fail("E_EPOCH_ROOT", f"held epoch {i}: last_hash or epoch_root differs from the receipts here")
+        else:
+            missing |= set(range(max(first, len(receipts)), end + 1))
+        last, previous = end, e
+    if last < 0:
+        return {"state": "not shown", "last_seq_here": len(receipts) - 1}
+    if missing:
+        return {"state": "later receipts exist", "last_seq_here": len(receipts) - 1, "missing": sorted(missing)}
+    return {"state": f"held epoch ends at seq {last}", "last_seq_here": len(receipts) - 1}
 
 
 def sig_structure(protected_bytes, payload, external_aad=b""):
@@ -367,12 +424,14 @@ def verify_signed_statement(data, issuer_public_key, where="statement"):
     return pay, protected
 
 
-def verify_bundle(bundle_bytes, *, issuer_public_key, agent_public_key=None):
-    """Section 8 shape, then Section 9 for the steps this verifier performs. Never PASS (see the module docstring)."""
+def verify_bundle(bundle_bytes, *, issuer_public_key, agent_public_key=None, held_epochs=()):
+    """Section 8 shape, then Section 9 for the steps this verifier performs. Never PASS (see the module docstring).
+    held_epochs: Execution Epoch Statements, in order, obtained elsewhere than from the presenter of this Bundle."""
     report = {"result": None, "checks": [], "not_performed": [
         "step 1: Transparency Service Receipts (label 394) - no TS in this case",
         "step 4, 5: Agent Credential and Agent Registration Statements - not built",
-        "step 7: Execution Epoch - receipts registered individually (6.7.4 permits it), no epoch to check",
+        "step 7: Execution Epoch - receipts registered individually (6.7.4 permits it); an epoch the verifier holds is read "
+        "without inclusion paths",
         "steps 11-17: Policy Pack, Configuration Integrity, Assurance, Status Lists, Sub-agents, admission, delegation - not built"]}
     try:
         b = decode_canonical(bundle_bytes, "bundle")
@@ -402,8 +461,11 @@ def verify_bundle(bundle_bytes, *, issuer_public_key, agent_public_key=None):
             raise Fail("E_EPOCH_ROOT", f"receipts {missing} have neither an Execution Epoch nor their own Signed Statement in key 1 (Section 8)")
         report["checks"].append({"check": "every receipt of key 2 has its own Signed Statement in key 1 (no epoch here)",
                                  "section": "8; 6.7.4", "ok": True})
+        end = read_held_epochs(held_epochs, receipts, issuer_public_key)
+        shown = all(t != "end not shown" for t in chain["tasks"].values()) and end["state"] != "later receipts exist"
         report.update(record_hashes=chain["record_hashes"], confirm_outcomes=chain["confirm_outcomes"],
-                      confirms_pending=chain["confirms_pending"], result="CHECKS_PERFORMED")
+                      confirms_pending=chain["confirms_pending"], tasks=chain["tasks"], chain_end=end,
+                      result="CHECKS_PERFORMED" if shown else "CHECKS_PERFORMED_END_NOT_SHOWN")
     except Fail as e:
         report.update(result="FAIL", error=e.error, detail=e.detail)
     return report
