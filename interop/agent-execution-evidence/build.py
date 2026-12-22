@@ -205,6 +205,13 @@ def make_bundle(receipts, extra_statements=()):
     return AEE.canonical({1: statements, 2: receipts})
 
 
+def make_epoch(receipts):
+    """6.7.4: one Execution Epoch Statement over the receipts given (contiguous, ascending)."""
+    hashes = [AEE.record_hash(r) for r in receipts]
+    return signed_statement({1: 6, 2: receipts[0][9], 3: receipts[0][2], 4: receipts[-1][2], 5: receipts[0][3], 6: hashes[-1],
+                             7: AEE.merkle_root(hashes), 8: len(receipts)}, sub=receipts[0][9])
+
+
 # ---- the DPS side
 def make_record():
     record = json.loads(TEMPLATE.read_bytes())
@@ -417,7 +424,8 @@ def dps_checks(art, which):
     res = report["results"][0]
     _pol, persons, _s, _t = SIG.run_context({"attachment": art["sig"], "export": None, "policy": TRUST, "action_binding": {DECISION_ID: att}})
     person = persons[0] if persons else {"status": "absent: no person signature"}
-    return {"dimensions": {d: ab[d][0] for d in DIMENSIONS}, "findings": {d: ab[d][1] for d in DIMENSIONS if ab[d][1]},
+    return {"last_stage_shown": att["stages"][-1]["kind"],
+            "dimensions": {d: ab[d][0] for d in DIMENSIONS}, "findings": {d: ab[d][1] for d in DIMENSIONS if ab[d][1]},
             "issuer_seal": res["issuer_signature"].get("status") if isinstance(res["issuer_signature"], dict) else res["issuer_signature"],
             "person_approval": {k: (person[k]["status"] if isinstance(person.get(k), dict) else person.get(k))
                                 for k in ("status", "signature", "subject", "key_state", "identity")},
@@ -509,7 +517,8 @@ def verify(art):
         AEE.ACCEPT_PROPOSED_KEYS.add(30)
     r = {"route": "2 (proposal: key 30 on the allow outcome)" if art["route2"] else "1 (separate Signed Statement)",
          "schema_errors": schema_errors(art)}
-    r["aee"] = AEE.verify_bundle(art["bundle"], issuer_public_key=harness_key.public_key(), agent_public_key=agent_key.public_key())
+    r["aee"] = AEE.verify_bundle(art["bundle"], issuer_public_key=harness_key.public_key(), agent_public_key=agent_key.public_key(),
+                                 held_epochs=art.get("held_epochs", ()))
     r["dps_a1"] = dps_checks(art, "a1")
     r["dps_a2"] = dps_checks(art, "a2")
     held = {f"{NS}.action_binding_attachment": {sha256(art["a2_bytes"]), sha256(art["a1_bytes"])},
@@ -531,6 +540,21 @@ def verify(art):
                          and all(v is True for v in r["joins"].values()))
     AEE.ACCEPT_PROPOSED_KEYS.clear()
     return r
+
+
+def verify_open_task():
+    """A Task legitimately still open: the call waits for its confirmation, so the chain stops at the confirm receipt and
+    A1 is the latest attachment. Nothing fails, and nothing is said to be complete."""
+    art = build()
+    receipts = art["receipts"][:3]
+    bundle = make_bundle(receipts)
+    aee = AEE.verify_bundle(bundle, issuer_public_key=harness_key.public_key(), agent_public_key=agent_key.public_key())
+    a1 = dps_checks(art, "a1")
+    as_expected = (aee["result"] == "CHECKS_PERFORMED_END_NOT_SHOWN" and aee["tasks"] == {0: "end not shown"}
+                   and aee["confirms_pending"] == [2] and a1["last_stage_shown"] == "outcome" and a1["issuer_seal"] == "verified"
+                   and a1["person_approval"]["status"] == "verified"
+                   and all(v in ("verified", "not_checked") for v in a1["dimensions"].values()))
+    return bundle, {"aee": aee, "dps_a1": a1, "as_expected": as_expected}
 
 
 def write(out, art):
@@ -578,7 +602,17 @@ if __name__ == "__main__":
     art2 = build(route2=True)
     write(out / "proposal", art2)
     results["proposal_route2"] = verify(art2)
+    bundle, results["open_task"] = verify_open_task()
+    (out / "open-task").mkdir(exist_ok=True)
+    (out / "open-task" / "aee-bundle.cbor").write_bytes(bundle)
+    epoch = make_epoch(art["receipts"])
+    (out / "execution-epoch.cose").write_bytes(epoch)
+    held = verify({**art, "held_epochs": [epoch]})
+    results["with_held_epoch"] = {"result": held["aee"]["result"], "tasks": held["aee"].get("tasks"),
+                                  "chain_end": held["aee"].get("chain_end")}
     results["all_verified"] = results["all_verified"] and results["proposal_route2"]["all_verified"] \
+        and results["open_task"]["as_expected"] and held["all_verified"] \
+        and results["with_held_epoch"]["chain_end"]["state"] == "held epoch ends at seq 5" \
         and all(v["agree"] for k, v in results["appendix_a_reproduction"].items() if not k.startswith("_") and v["agree"] is not None)
     (out / "summary.json").write_text(json.dumps(results, ensure_ascii=False, indent=1, default=str) + "\n")
     print(json.dumps(results, ensure_ascii=False, indent=1, default=str))

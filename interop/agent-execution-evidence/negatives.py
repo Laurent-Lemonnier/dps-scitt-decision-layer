@@ -2,8 +2,10 @@
 """The failing cases of the AEE and DPS composition: each is the valid set changed in one place, run through the same
 checks (build.verify). A case is as expected when every place it names is among those that fail: "aee" (the verifier
 written from the author's text returns FAIL), "dps" (a Standard check of A1, A2, the seal or the person's approval is
-not verified), "route1" (the separate Signed Statement does not bind), "route2" (the proposed key does not bind), or a
-join by its label (J1..J7 false). Each case is published under out/negatives/<case>/ with the documents as they were
+not verified), "route1" (the separate Signed Statement does not bind), "route2" (the proposed key does not bind), "end"
+(the verifier reports that a Task's end is not shown: not a failure, a policy that needs a finished Task refuses it),
+"epoch" (an Execution Epoch the verifier holds names receipts that are not presented), or a join by its label (J1..J7
+false). Each case is published under out/negatives/<case>/ with the documents as they were
 (decision record, A1, A2, signatures attachment, Bundle, binding statement), what.txt and result.json;
 out/negatives/summary.json gathers the verdicts. Exit 0 when every case is as expected. Deterministic."""
 import copy
@@ -172,14 +174,53 @@ def n12(art):
     resign_receipts_from(art, 3)
 
 
+@case("N13-last-receipt-removed", ["end"],
+      "the task_end is left out of the Bundle and nobody else holds a head of the chain: every signature, hash and join still "
+      "verifies; the verifier can only report that the Task's end is not shown")
+def n13(art):
+    art["receipts"] = art["receipts"][:5]
+    art["bundle"] = B.make_bundle(art["receipts"])
+
+
+@case("N14-last-receipt-removed-epoch-held", ["end", "epoch"],
+      "the same Bundle as N13, and the verifier obtained the Execution Epoch (6.7.4: first_seq 0, last_seq 5, count 6) from "
+      "elsewhere than the presenter: seq 5 is named as missing")
+def n14(art):
+    art["held_epochs"] = [B.make_epoch(art["receipts"])]
+    n13(art)
+
+
+@case("N15-later-task-removed-epoch-held", ["epoch"],
+      "a second Task (seq 6 and 7) is left out whole: the Task shown is closed, so its task_end says nothing about what "
+      "followed; only the epoch held by the verifier (last_seq 7) shows that receipts are missing")
+def n15(art):
+    rs = art["receipts"]
+    for source in (rs[0], rs[5]):
+        rs.append({**source, 2: len(rs), 3: B.AEE.record_hash(rs[-1]), 11: 6, 14: rs[-1][14] + 1000})
+    art["held_epochs"] = [B.make_epoch(rs)]
+    art["receipts"] = rs[:6]
+
+
+@case("N16-a1-presented-as-last-state", ["route1"],
+      "A1, authentic and sealed, is presented as the latest state in place of A2: the Standard verifies it, with recheck and "
+      "results not_checked and the approval as last stage; the statement registered separately names A2's digest and does not "
+      "resolve. A stage count inside A1 would be sealed and right for A1")
+def n16(art):
+    art["a2"], art["a2_bytes"] = art["a1"], art["a1_bytes"]
+
+
 def run_case(name):
     where, what, fn = N[name]
     art = B.build(route2=name.startswith("N12"))
     fn(art)
     res = B.verify(art)
     failed = set()
-    if res["aee"]["result"] != "CHECKS_PERFORMED":
+    if res["aee"]["result"] == "FAIL":
         failed.add("aee")
+    if "end not shown" in res["aee"].get("tasks", {}).values():
+        failed.add("end")
+    if res["aee"].get("chain_end", {}).get("state") == "later receipts exist":
+        failed.add("epoch")
     for k in ("dps_a1", "dps_a2"):
         dims = res[k]["dimensions"]
         bad = [d for d, v in dims.items() if v not in ("verified", "not_checked")]   # not_checked: no stage of that kind
@@ -196,9 +237,12 @@ def run_case(name):
     out = HERE / "out" / "negatives" / name
     out.mkdir(parents=True, exist_ok=True)
     B.write(out, art)
+    for epoch in art.get("held_epochs", ()):
+        (out / "held-epoch.cose").write_bytes(epoch)
     (out / "what.txt").write_text(what + "\n")
     verdict = {"case": name, "expected_to_fail_at": where, "failed_at": sorted(failed), "as_expected": expected,
-               "aee": {"result": res["aee"]["result"], "error": res["aee"].get("error"), "detail": res["aee"].get("detail")},
+               "aee": {"result": res["aee"]["result"], "error": res["aee"].get("error"), "detail": res["aee"].get("detail"),
+                       "tasks": res["aee"].get("tasks"), "chain_end": res["aee"].get("chain_end")},
                "dps_a2_dimensions": res["dps_a2"]["dimensions"], "dps_person_approval": res["dps_a2"]["person_approval"]["status"],
                "route1_bound": res["route1"]["bound"], "route2": res["route2"], "joins_false": [k for k, v in res["joins"].items() if v is not True]}
     (out / "result.json").write_text(json.dumps(verdict, indent=1, default=str) + "\n")
