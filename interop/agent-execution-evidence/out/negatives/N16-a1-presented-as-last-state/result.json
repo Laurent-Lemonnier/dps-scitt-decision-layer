@@ -1,0 +1,44 @@
+{
+ "case": "N16-a1-presented-as-last-state",
+ "expected_to_fail_at": [
+  "route1"
+ ],
+ "failed_at": [
+  "J3",
+  "J4",
+  "route1"
+ ],
+ "as_expected": true,
+ "aee": {
+  "result": "CHECKS_PERFORMED",
+  "error": null,
+  "detail": null,
+  "tasks": {
+   "0": "closed at seq 5"
+  },
+  "chain_end": {
+   "state": "not shown",
+   "last_seq_here": 5
+  }
+ },
+ "dps_a2_dimensions": {
+  "specification_digests": "verified",
+  "specification_statements": "verified",
+  "record_statements": "verified",
+  "action_binding": "verified",
+  "stage_order": "verified",
+  "authorisation_recheck": "not_checked",
+  "observed_results": "not_checked",
+  "rationale_provenance": "verified"
+ },
+ "dps_person_approval": "verified",
+ "route1_bound": false,
+ "route2": {
+  "present": false,
+  "bound": false
+ },
+ "joins_false": [
+  "J3 the allow outcome resolves the confirm (verifier: confirm_seq, same parent_seq, target, request_digest, Task) and is recorded after the DPS request stage authorised by o1 (no allow without a request)",
+  "J4 the DPS attempt cites the allow outcome by record-hash (trace_refs) and the result cites the tool_result by record-hash and response_digest, under the issuer's seal"
+ ]
+}

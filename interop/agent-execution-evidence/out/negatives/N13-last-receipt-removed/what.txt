@@ -1,0 +1,1 @@
+the task_end is left out of the Bundle and nobody else holds a head of the chain: every signature, hash and join still verifies; the verifier can only report that the Task's end is not shown

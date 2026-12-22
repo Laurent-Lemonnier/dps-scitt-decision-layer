@@ -1,0 +1,43 @@
+{
+ "case": "N15-later-task-removed-epoch-held",
+ "expected_to_fail_at": [
+  "epoch"
+ ],
+ "failed_at": [
+  "epoch"
+ ],
+ "as_expected": true,
+ "aee": {
+  "result": "CHECKS_PERFORMED_END_NOT_SHOWN",
+  "error": null,
+  "detail": null,
+  "tasks": {
+   "0": "closed at seq 5"
+  },
+  "chain_end": {
+   "state": "later receipts exist",
+   "last_seq_here": 5,
+   "missing": [
+    6,
+    7
+   ]
+  }
+ },
+ "dps_a2_dimensions": {
+  "specification_digests": "verified",
+  "specification_statements": "verified",
+  "record_statements": "verified",
+  "action_binding": "verified",
+  "stage_order": "verified",
+  "authorisation_recheck": "verified",
+  "observed_results": "verified",
+  "rationale_provenance": "verified"
+ },
+ "dps_person_approval": "verified",
+ "route1_bound": true,
+ "route2": {
+  "present": false,
+  "bound": false
+ },
+ "joins_false": []
+}

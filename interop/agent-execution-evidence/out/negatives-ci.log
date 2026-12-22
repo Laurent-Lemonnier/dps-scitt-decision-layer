@@ -10,4 +10,8 @@ ok  N9-tool-result-before-outcome: expected ['aee'], failed at ['J3', 'J7', 'aee
 ok  N10-outcome-for-other-arguments: expected ['aee'], failed at ['J3', 'J7', 'aee'] (E_TASK: seq 3: outcome differs from its confirm in parent_seq, target, request_digest or Task)
 ok  N11-task-ends-with-confirm-pending: expected ['aee'], failed at ['J1..J7', 'aee'] (E_TASK: seq 2: confirm without outcome although its Task ended or a receipt names it as parent)
 ok  N12-proposal-key-cites-another-attachment: expected ['route2'], failed at ['route2']
-12/12 failing cases caught where expected
+ok  N13-last-receipt-removed: expected ['end'], failed at ['end']
+ok  N14-last-receipt-removed-epoch-held: expected ['end', 'epoch'], failed at ['end', 'epoch']
+ok  N15-later-task-removed-epoch-held: expected ['epoch'], failed at ['epoch']
+ok  N16-a1-presented-as-last-state: expected ['route1'], failed at ['J3', 'J4', 'route1']
+16/16 failing cases caught where expected

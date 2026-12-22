@@ -1,0 +1,1 @@
+a second Task (seq 6 and 7) is left out whole: the Task shown is closed, so its task_end says nothing about what followed; only the epoch held by the verifier (last_seq 7) shows that receipts are missing

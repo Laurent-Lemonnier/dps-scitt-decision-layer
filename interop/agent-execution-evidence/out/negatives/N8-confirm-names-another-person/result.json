@@ -10,7 +10,14 @@
  "aee": {
   "result": "CHECKS_PERFORMED",
   "error": null,
-  "detail": null
+  "detail": null,
+  "tasks": {
+   "0": "closed at seq 5"
+  },
+  "chain_end": {
+   "state": "not shown",
+   "last_seq_here": 5
+  }
  },
  "dps_a2_dimensions": {
   "specification_digests": "verified",

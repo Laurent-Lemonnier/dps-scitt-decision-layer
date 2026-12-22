@@ -1,0 +1,1 @@
+A1, authentic and sealed, is presented as the latest state in place of A2: the Standard verifies it, with recheck and results not_checked and the approval as last stage; the statement registered separately names A2's digest and does not resolve. A stage count inside A1 would be sealed and right for A1
