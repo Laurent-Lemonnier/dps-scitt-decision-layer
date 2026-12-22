@@ -65,7 +65,7 @@
    "not_performed": [
     "step 1: Transparency Service Receipts (label 394) - no TS in this case",
     "step 4, 5: Agent Credential and Agent Registration Statements - not built",
-    "step 7: Execution Epoch - receipts registered individually (6.7.4 permits it), no epoch to check",
+    "step 7: Execution Epoch - receipts registered individually (6.7.4 permits it); an epoch the verifier holds is read without inclusion paths",
     "steps 11-17: Policy Pack, Configuration Integrity, Assurance, Status Lists, Sub-agents, admission, delegation - not built"
    ],
    "record_hashes": {
@@ -83,9 +83,17 @@
     "2": 3,
     "5": 6
    },
-   "confirms_pending": []
+   "confirms_pending": [],
+   "tasks": {
+    "0": "closed at seq 8"
+   },
+   "chain_end": {
+    "state": "not shown",
+    "last_seq_here": 8
+   }
   },
   "dps_a1": {
+   "last_stage_shown": "outcome",
    "dimensions": {
     "specification_digests": "verified",
     "specification_statements": "verified",
@@ -115,6 +123,7 @@
    "trust_policy": "verified"
   },
   "dps_a2": {
+   "last_stage_shown": "result",
    "dimensions": {
     "specification_digests": "verified",
     "specification_statements": "verified",
