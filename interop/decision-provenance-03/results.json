@@ -1,0 +1,36 @@
+{
+ "vectors": {
+  "altered_sig.json": {
+   "verdict": "fail",
+   "reason": "signature"
+  },
+  "chain.json": {
+   "verdict": "fail",
+   "reason": "chain_link_2"
+  },
+  "empty_witnesses.json": {
+   "verdict": "fail",
+   "reason": "witness_empty"
+  },
+  "signed.json": {
+   "verdict": "ok",
+   "reason": "hash_signed"
+  },
+  "tampered.json": {
+   "verdict": "fail",
+   "reason": "hash"
+  },
+  "unknown_key.json": {
+   "verdict": "fail",
+   "reason": "untrusted_issuer"
+  },
+  "unwitnessed.json": {
+   "verdict": "fail",
+   "reason": "witness_empty"
+  },
+  "valid.json": {
+   "verdict": "ok",
+   "reason": "hash_only"
+  }
+ }
+}

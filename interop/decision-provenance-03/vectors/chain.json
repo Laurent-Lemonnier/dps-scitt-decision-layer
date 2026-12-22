@@ -1,0 +1,52 @@
+[
+ {
+  "tool": "fs.read",
+  "decision": "allow",
+  "base_decision": "allow",
+  "reason": "bh_decision_l0:allow:fs.read",
+  "decision_hash": "5e4aeacccdde3f954acda22cf339ce2a4cf994a2fdbcafef081c326197f8101d",
+  "policy_hash": null,
+  "policy_revision": null,
+  "bound_hash": null,
+  "judgment": {
+   "p": 0.9,
+   "model": "jev",
+   "label": null,
+   "raw": {
+    "model": "jev"
+   }
+  },
+  "thresholds": {
+   "allow_at": 0.8,
+   "deny_below": 0.2
+  },
+  "tier": "READ",
+  "prev_receipt": null,
+  "receipt_hash": "f6ce243c3bb7e0961f33cf43127df91f8b9d6379605f1e78836aa24b87524336"
+ },
+ {
+  "tool": "fs.read",
+  "decision": "allow",
+  "base_decision": "allow",
+  "reason": "bh_decision_l0:allow:fs.read",
+  "decision_hash": "5e4aeacccdde3f954acda22cf339ce2a4cf994a2fdbcafef081c326197f8101d",
+  "policy_hash": null,
+  "policy_revision": null,
+  "bound_hash": null,
+  "judgment": {
+   "p": 0.9,
+   "model": "jev",
+   "label": null,
+   "raw": {
+    "model": "jev"
+   }
+  },
+  "thresholds": {
+   "allow_at": 0.8,
+   "deny_below": 0.2
+  },
+  "tier": "READ",
+  "prev_receipt": "0000000000000000000000000000000000000000000000000000000000000000",
+  "receipt_hash": "a75ff0e324dc335a7c903dcea86ab273ae9f32ab0db0018619151d944d4117be"
+ }
+]
