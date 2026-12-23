@@ -89,6 +89,9 @@ and A1. Its bytes are those a presenter would show after removing the rest, so n
 The epoch here (`out/execution-epoch.cose`) is signed with a test key and handed to the verifier directly; no Transparency
 Service is run, and inclusion paths (Bundle key 3) are not read.
 
+This gap was found by Matthew Moore (VLC-1), who read `interop/one-chain-real` at commit e1e9e53 with a reader of his own.
+He has read this correction and has not run it.
+
 The same file reproduces Appendix A from the text: the principal digest of A.3, the policy pack digest, record-hash(0),
 record-hash(1), record-hash(3) (the allow outcome), principal_link, the HTTP call_digest, the Serving Party's principal
 digest and the admission record-hash of A.7 all agree with the published values (9 of 10). record-hash(2) is not
