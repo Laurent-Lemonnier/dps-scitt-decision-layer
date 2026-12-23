@@ -10,6 +10,10 @@ the vectors were discussed in `ietf-wg-scitt/examples#9` and `Laurent-Lemonnier/
 #9; `unknown_key.json` was added for this folder, on his suggestion (draft Section 12: keys come from the
 verifier's trust policy, never from the artifact).
 
+`interop/unknown-key` in PR #23
+(https://github.com/Laurent-Lemonnier/dps-scitt-decision-layer/pull/23) isolates the trust-policy
+question as a single case; this folder stays as the whole vector set, and both can stay.
+
 Draft text read: `draft-lemonnier-scitt-decision-provenance-03` (17 November 2026),
 https://www.ietf.org/archive/id/draft-lemonnier-scitt-decision-provenance-03.txt . From this environment
 ietf.org answers through a Cloudflare challenge, so no SHA-256 of the raw .txt is claimed here; what was
