@@ -19,6 +19,11 @@ https://www.ietf.org/archive/id/draft-lemonnier-scitt-decision-provenance-03.txt
 ietf.org answers through a Cloudflare challenge, so no SHA-256 of the raw .txt is claimed here; what was
 read is the text of the draft as published at that URL and the vectors as published in the repository above.
 
+The vectors are written against `-03`. The current draft is
+[-04](https://datatracker.ietf.org/doc/draft-lemonnier-scitt-decision-provenance/); Laurent Lemonnier
+compared the two on what is used here (23 December 2026), and the rules on keys and on unsigned
+attachments are the same (Section 12), so the vectors stay valid as they are.
+
 ## Run
 
 ```
@@ -27,6 +32,25 @@ python3 check.py --write    # regenerate results.json from the current run
 ```
 
 Python 3 and `cryptography`. No network.
+
+## Findings and verdict
+
+`expected.json` lists the **findings** for each vector next to the `verdict` and `reason`:
+`hash`, `signature`, `trusted_key`, `witnesses`, `chain_link`. The findings are reported one by one,
+not merged: for `unknown_key.json` the findings are `hash=match`, `signature=valid`,
+`trusted_key=not_trusted`, while the verdict is `fail` with reason `untrusted_issuer`. `verdict` and
+`reason` are this verifier's policy conclusion (draft Section 6, step 6: report each finding on its
+own and do not merge them into one pass or fail). `valid.json` is the case to keep in mind: `ok` with
+`hash_only` is a hash match, not a signed approval.
+
+## Which rules are ours
+
+The hash rule (SHA-256 over canonical JSON without `receipt_hash`, `sig` and `witnesses`), the
+`prev_receipt` link, the signature-over-the-hexadecimal-`receipt_hash` reading, and the rule that an
+empty `witnesses` list fails belong to `gamai.receipt/1`, not to
+`draft-lemonnier-scitt-decision-provenance-03`. The draft rules used here are the ones in Section 12:
+issuer keys come from the verifier's trust policy, never from the artifact (`unknown_key.json`), and
+an unsigned envelope has no issuer signature.
 
 ## What the reader checks
 
