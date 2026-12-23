@@ -2,13 +2,101 @@
  "draft": "draft-lemonnier-scitt-decision-provenance-03",
  "trusted_keys": "trusted_keys.json",
  "vectors": {
-  "valid.json": {"verdict": "ok", "reason": "hash_only", "what": "hash matches; sig is null (unsigned, hash only)"},
-  "signed.json": {"verdict": "ok", "reason": "hash_signed", "what": "Ed25519 issuer signature verified; issuer key is in trusted_keys.json"},
-  "altered_sig.json": {"verdict": "fail", "reason": "signature", "what": "one altered signature byte rejected"},
-  "tampered.json": {"verdict": "fail", "reason": "hash", "what": "subject changed after hashing"},
-  "chain.json": {"verdict": "fail", "reason": "chain_link_2", "what": "both envelopes verify on their own; entry 2 prev_receipt does not name entry 1"},
-  "unwitnessed.json": {"verdict": "fail", "reason": "witness_empty", "what": "hash right; witnesses: [] fails the witness rule"},
-  "empty_witnesses.json": {"verdict": "fail", "reason": "witness_empty", "what": "signed, hash right, witnesses: [] - fails the witness rule only"},
-  "unknown_key.json": {"verdict": "fail", "reason": "untrusted_issuer", "what": "signature valid against issuer.public_key, but that key is not in trusted_keys.json - the artifact is not a trust anchor (draft Section 12)"}
+  "valid.json": {
+   "verdict": "ok",
+   "reason": "hash_only",
+   "what": "hash matches; sig is null (unsigned, hash only)",
+   "findings": {
+    "hash": "match",
+    "signature": "unsigned",
+    "trusted_key": "n/a",
+    "witnesses": "not_present",
+    "chain_link": "n/a"
+   }
+  },
+  "signed.json": {
+   "verdict": "ok",
+   "reason": "hash_signed",
+   "what": "Ed25519 issuer signature verified; issuer key is in trusted_keys.json",
+   "findings": {
+    "hash": "match",
+    "signature": "valid",
+    "trusted_key": "trusted",
+    "witnesses": "not_present",
+    "chain_link": "n/a"
+   }
+  },
+  "altered_sig.json": {
+   "verdict": "fail",
+   "reason": "signature",
+   "what": "one altered signature byte rejected",
+   "findings": {
+    "hash": "match",
+    "signature": "invalid",
+    "trusted_key": "trusted",
+    "witnesses": "not_present",
+    "chain_link": "n/a"
+   }
+  },
+  "tampered.json": {
+   "verdict": "fail",
+   "reason": "hash",
+   "what": "subject changed after hashing",
+   "findings": {
+    "hash": "mismatch",
+    "signature": "unsigned",
+    "trusted_key": "n/a",
+    "witnesses": "not_present",
+    "chain_link": "n/a"
+   }
+  },
+  "chain.json": {
+   "verdict": "fail",
+   "reason": "chain_link_2",
+   "what": "both envelopes verify on their own; entry 2 prev_receipt does not name entry 1",
+   "findings": {
+    "hash": "match",
+    "signature": "unsigned",
+    "trusted_key": "n/a",
+    "witnesses": "not_present",
+    "chain_link": "mismatch_at_2"
+   }
+  },
+  "unwitnessed.json": {
+   "verdict": "fail",
+   "reason": "witness_empty",
+   "what": "hash right; witnesses: [] fails the witness rule",
+   "findings": {
+    "hash": "match",
+    "signature": "unsigned",
+    "trusted_key": "n/a",
+    "witnesses": "empty",
+    "chain_link": "n/a"
+   }
+  },
+  "empty_witnesses.json": {
+   "verdict": "fail",
+   "reason": "witness_empty",
+   "what": "signed, hash right, witnesses: [] - fails the witness rule only",
+   "findings": {
+    "hash": "match",
+    "signature": "valid",
+    "trusted_key": "trusted",
+    "witnesses": "empty",
+    "chain_link": "n/a"
+   }
+  },
+  "unknown_key.json": {
+   "verdict": "fail",
+   "reason": "untrusted_issuer",
+   "what": "signature valid against issuer.public_key, but that key is not in trusted_keys.json - the artifact is not a trust anchor (draft Section 12)",
+   "findings": {
+    "hash": "match",
+    "signature": "valid",
+    "trusted_key": "not_trusted",
+    "witnesses": "not_present",
+    "chain_link": "n/a"
+   }
+  }
  }
 }
