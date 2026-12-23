@@ -1,0 +1,27 @@
+{
+  "case": "unknown-key",
+  "input": "unknown_key.json",
+  "trust_policy": "trusted_keys.json",
+  "checks": [
+    {
+      "check": "receipt_hash recomputation: SHA-256 over the JCS canonical envelope without receipt_hash, sig and witnesses",
+      "expected": "a41b5afd94d237a909c59174ef1e8ebc86666961af20dff8611b784ea41589a4"
+    },
+    {
+      "check": "issuer signature against issuer.public_key carried in the envelope, over the hexadecimal text of receipt_hash",
+      "expected": "valid"
+    },
+    {
+      "check": "gama-decision receipt verify (envelope-key verification, no trust policy)",
+      "expected": {
+        "ok": true,
+        "bad": []
+      },
+      "measured": "2026-12-23 with gama-decision-os 3.3.6"
+    },
+    {
+      "check": "verification under the trust policy in trusted_keys.json (keys taken from the verifier's own policy, draft Section 12, never from the artifact)",
+      "expected": "reject: the signing key b631e897445f5590 is not a trusted issuer key, so the envelope is not accepted as the expected issuer's, however valid the signature is against the key the envelope carries"
+    }
+  ]
+}
