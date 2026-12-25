@@ -1,0 +1,42 @@
+{
+ "schema": "gamai.receipt/1",
+ "kind": "decision",
+ "subject": {
+  "tool": "fs.read",
+  "decision": "allow",
+  "base_decision": "allow",
+  "reason": "bh_decision_l0:allow:fs.read",
+  "decision_hash": "5e4aeacccdde3f954acda22cf339ce2a4cf994a2fdbcafef081c326197f8101d",
+  "policy_hash": null,
+  "policy_revision": null,
+  "bound_hash": null,
+  "judgment": {
+   "p": 0.92,
+   "model": "jev",
+   "label": null,
+   "raw": {
+    "model": "jev"
+   }
+  },
+  "thresholds": {
+   "allow_at": 0.8,
+   "deny_below": 0.2
+  },
+  "tier": "READ",
+  "prev_receipt": null,
+  "receipt_hash": "43d875db355c21a1749070aebe82a1f2054f6180de517e59133166d53bfa5067"
+ },
+ "hashes": {
+  "decision": "5e4aeacccdde3f954acda22cf339ce2a4cf994a2fdbcafef081c326197f8101d",
+  "policy": null,
+  "prev": null,
+  "subject": "dec02a2a6027884ec8d073061effafbc96febc92fac143d811e3515dc75467b1"
+ },
+ "issuer": {
+  "key_id": null,
+  "public_key": null
+ },
+ "sig": null,
+ "created_at": "2026-12-06T16:49:16Z",
+ "receipt_hash": "8d6afa0bbe71b7e292d0d18a57c2a5ae5b07353a6bb6aae55ca32896bdfabbd0"
+}
