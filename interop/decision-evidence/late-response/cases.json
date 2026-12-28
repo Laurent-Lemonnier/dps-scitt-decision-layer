@@ -1,0 +1,97 @@
+[
+  {
+    "id": "fresh",
+    "input": {
+      "current": "T2",
+      "attempts": [
+        {
+          "id": "T1",
+          "request": "R"
+        },
+        {
+          "id": "T2",
+          "request": "R"
+        }
+      ],
+      "response": {
+        "request": "R",
+        "attempt": "T2"
+      }
+    },
+    "expected": {
+      "link": "current attempt",
+      "apply_to_current": true
+    }
+  },
+  {
+    "id": "late",
+    "input": {
+      "current": "T2",
+      "attempts": [
+        {
+          "id": "T1",
+          "request": "R"
+        },
+        {
+          "id": "T2",
+          "request": "R"
+        }
+      ],
+      "response": {
+        "request": "R",
+        "attempt": "T1"
+      }
+    },
+    "expected": {
+      "link": "earlier attempt",
+      "apply_to_current": false
+    }
+  },
+  {
+    "id": "unbound",
+    "input": {
+      "current": "T2",
+      "attempts": [
+        {
+          "id": "T1",
+          "request": "R"
+        },
+        {
+          "id": "T2",
+          "request": "R"
+        }
+      ],
+      "response": {
+        "request": "R"
+      }
+    },
+    "expected": {
+      "link": "ambiguous",
+      "apply_to_current": false
+    }
+  },
+  {
+    "id": "wrong-request",
+    "input": {
+      "current": "T2",
+      "attempts": [
+        {
+          "id": "T1",
+          "request": "R"
+        },
+        {
+          "id": "T2",
+          "request": "R"
+        }
+      ],
+      "response": {
+        "request": "S",
+        "attempt": "T2"
+      }
+    },
+    "expected": {
+      "link": "no matching attempt",
+      "apply_to_current": false
+    }
+  }
+]
