@@ -1,0 +1,86 @@
+[
+  {
+    "id": "strict-approval-under-a",
+    "input": {
+      "mandates": [
+        {"id": "A", "effect": "E", "starts_at": 0, "revoked_at": 2},
+        {"id": "B", "effect": "E", "starts_at": 0, "revoked_at": null}
+      ],
+      "approval": {"effect": "E", "mandate": "A", "at": 1},
+      "effect": {"id": "E", "at": 4},
+      "effect_selection": {"effect": "E", "mandate": "B"},
+      "policy": "strict",
+      "reselection": null
+    },
+    "expected": {
+      "eligible_at_approval": ["A", "B"],
+      "eligible_at_effect": ["B"],
+      "approved_mandate": "A",
+      "recorded_effect_mandate": "B",
+      "continuity": "blocked"
+    }
+  },
+  {
+    "id": "strict-approval-under-b",
+    "input": {
+      "mandates": [
+        {"id": "A", "effect": "E", "starts_at": 0, "revoked_at": 2},
+        {"id": "B", "effect": "E", "starts_at": 0, "revoked_at": null}
+      ],
+      "approval": {"effect": "E", "mandate": "B", "at": 1},
+      "effect": {"id": "E", "at": 4},
+      "effect_selection": {"effect": "E", "mandate": "B"},
+      "policy": "strict",
+      "reselection": null
+    },
+    "expected": {
+      "eligible_at_approval": ["A", "B"],
+      "eligible_at_effect": ["B"],
+      "approved_mandate": "B",
+      "recorded_effect_mandate": "B",
+      "continuity": "permitted"
+    }
+  },
+  {
+    "id": "explicit-reselection-from-a-to-b",
+    "input": {
+      "mandates": [
+        {"id": "A", "effect": "E", "starts_at": 0, "revoked_at": 2},
+        {"id": "B", "effect": "E", "starts_at": 0, "revoked_at": null}
+      ],
+      "approval": {"effect": "E", "mandate": "A", "at": 1},
+      "effect": {"id": "E", "at": 4},
+      "effect_selection": {"effect": "E", "mandate": "B"},
+      "policy": "explicit_reselection",
+      "reselection": {"effect": "E", "from": "A", "to": "B", "at": 3}
+    },
+    "expected": {
+      "eligible_at_approval": ["A", "B"],
+      "eligible_at_effect": ["B"],
+      "approved_mandate": "A",
+      "recorded_effect_mandate": "B",
+      "continuity": "permitted"
+    }
+  },
+  {
+    "id": "missing-effect-selection",
+    "input": {
+      "mandates": [
+        {"id": "A", "effect": "E", "starts_at": 0, "revoked_at": 2},
+        {"id": "B", "effect": "E", "starts_at": 0, "revoked_at": null}
+      ],
+      "approval": {"effect": "E", "mandate": "A", "at": 1},
+      "effect": {"id": "E", "at": 4},
+      "effect_selection": null,
+      "policy": "explicit_reselection",
+      "reselection": {"effect": "E", "from": "A", "to": "B", "at": 3}
+    },
+    "expected": {
+      "eligible_at_approval": ["A", "B"],
+      "eligible_at_effect": ["B"],
+      "approved_mandate": "A",
+      "recorded_effect_mandate": null,
+      "continuity": "undetermined"
+    }
+  }
+]

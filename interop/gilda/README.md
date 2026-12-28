@@ -233,3 +233,19 @@ par `scripts/action-summary.py` qui exige `rail: external` et `verifier.vectorsE
   veille quotidienne), passée à l'Action par son entrée `tag:` ; le ref `uses:` (code de l'Action) est suivi par une entrée
   Dependabot `github-actions` ; le job `pins` avertit tant que les deux diffèrent. Les rapports écrits en CI
   (`gilda/action-*.json`) sont des artefacts, ignorés par git.
+
+## Rejeu avec agent-evidence-vectors 0.41.0
+
+Le workflow épingle le paquet et l'Action à la même version. Le corpus
+d'approbation exerce les 22 contrôles du contrat à cette version. Le corpus
+d'audit est rejoué par comparaison directe au MANIFEST et par l'Action
+`probityai/agent-evidence-vectors@v0.41.0`, qui appelle notre lecteur une
+fois par membre et ajoute `--json`. La comparaison directe conserve ses
+contrôles détaillés et produit un rapport distinct du rapport de l'Action.
+
+Le lecteur audit distingue le texte publié des propositions indiquées par
+les métadonnées du corpus. Il recalcule notamment la fraîcheur, le maintien
+d'une réservation après règlement nul et les constats de niveau ensemble.
+Le rejeu historique reste documenté par les rapports archivés.
+
+Merci à Sankalp Gilda pour les corpus publiés et l'interface de rejeu.

@@ -111,3 +111,20 @@ where narko4u asked for the cases and the sequence is AAkhtanin's.
   contract does not otherwise read") and adds the case `approval-id-reused-unread-member` (a duplicate differing only
   in a `note` member, `approval_id_ambiguous`). Our verifier read it so from the start, and agrees 37/37 on the PR's
   corpus. The first item (the `contractId` URL) stands as reported on 1 November.
+
+## Replay with 0.41.0
+
+The default reader uses the 22 checks documented with this release. The added
+checks cover the server's issued approval register, duplicate completion of a
+request, grant outcome, enforcement mode, transition status and the cutoff
+for retired signing keys. The reader evaluates the held evidence in order.
+A production relying party would separately authenticate the sources of the
+register, enforcement record and key history.
+
+The installed corpus can be replayed through its JSON command contract or
+directly with the corpus directory. For archived 0.36.3 cases, pass
+`--legacy-0363` to the reader. The caller selects the historical checks.
+The verifier never chooses them from the contents of the input record.
+
+The code runs locally without importing the upstream reader. The contributor
+had access to the corpus, its published outcomes and diagnostic material.

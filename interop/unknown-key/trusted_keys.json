@@ -1,0 +1,9 @@
+{
+  "comment": "The verifier's own trust policy for this case: the one issuer key expected for these decision receipts, taken from the published signed.json vector (gamai-io/gama-crypto-conformance, scitt/vectors, commit 5f79ecb). Keys are taken from this policy, never from the artifact under test (draft-lemonnier-scitt-decision-provenance-03, Section 12).",
+  "trusted_issuers": [
+    {
+      "key_id": "f99df42a7b8b6d22",
+      "public_key": "5SfwAX1uqwMtxD0t+77kDE7c/Dk+unXMIObqdY/Z2Ys="
+    }
+  ]
+}

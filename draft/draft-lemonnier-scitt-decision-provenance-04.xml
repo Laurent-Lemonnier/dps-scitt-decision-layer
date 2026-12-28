@@ -1,0 +1,907 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rfc category="info" submissionType="IETF" docName="draft-lemonnier-scitt-decision-provenance-04" ipr="trust200902" sortRefs="true" symRefs="true" tocInclude="true">
+  <front>
+    <title abbrev="SCITT Decision Provenance">Decision Provenance for SCITT: binding software releases and agent actions to the decisions behind them</title>
+
+    <author fullname="Laurent Lemonnier" initials="L." surname="Lemonnier">
+      <organization>iSoluce</organization>
+      <address>
+        <postal>
+          <country>France</country>
+        </postal>
+        <email>laurent@isoluce.net</email>
+      </address>
+    </author>
+
+    <date day="13" month="December" year="2026" />
+
+    <area>Security</area>
+    <workgroup>SCITT</workgroup>
+    <keyword>SCITT</keyword> <keyword>provenance</keyword> <keyword>decision</keyword> <keyword>human approval</keyword> <keyword>software release</keyword> <keyword>action binding</keyword> <keyword>transparency service</keyword>
+
+    <abstract>
+
+
+
+
+<t>This document describes how a SCITT Signed Statement can reference a human decision and its action-binding attachment. A relying party can check which specification the person approved, whether the approval covered the occurrence under review, and whether authenticated evidence of execution agrees with that specification. The method uses existing Decision Provenance Standard artifacts and distinguishes missing evidence from contradictory evidence. Worked examples cover a software release and an agent action.</t></abstract>
+
+
+
+  </front>
+
+  <middle>
+
+
+
+
+<section anchor="introduction"><name>Introduction</name>
+
+<t>A release attestation or an agent action receipt can identify a build or an operation. Decision provenance supplies the decision behind it: the approved specification, the recorded authority, the options and rationale, and the affirmative act that closed the decision. A typed digest reference lets the relying party locate and verify the corresponding decision evidence.</t><t>This applicability statement uses the Decision Provenance Standard (<xref target="DPS-CORE" />) and its action-binding and anchoring extensions. It describes offline verification using the held records and the relying party's trust policy. A SCITT Receipt can authenticate inclusion under a service's signed log root. Claims about approval, authority and an observed effect require their own evidence.</t><section anchor="relation-to-the-decision-provenance-standard"><name>Relation to the Decision Provenance Standard</name>
+
+<t>This independent profile applies the Decision Provenance Standard (DPS) to SCITT. It neither changes DPS nor carries its Steward's endorsement. The four optional extensions used here are proposals, separate from the published Standard. For their formats the repository revision in <xref target="versions-and-commit"/> governs. Changes to those formats go to the repository first.</t>
+<t>In September 2026, Yohay Etsion documented two proposals by Laurent Lemonnier in the DPS project <xref target="DPS-PROPOSALS"/>. Action binding (CR-004) connects an approval to the action carried out. Portable verification (CR-005) lets a third party check an export. This profile uses both to check the evidence cited by a Signed Statement.</t>
+
+<t>"Decision Provenance Standard" is a trademark of Etsion Brands Ltd., used here to identify the Standard, with attribution: The Decision Provenance Standard, Yohay Etsion, 2026, CC-BY 4.0, https://decisionprovenancestandard.org.</t>
+
+</section>
+<section anchor="versions-and-commit"><name>Versions and commit</name>
+
+<t>This document is written against the extensions as they stand on the repository's main branch at commit 1f7dd40d7ad30783013228ca4e060ef15c29a2bc (10 November 2026): anchoring 0.2.0, signatures 0.2.0, portable verification 0.3.0 and action binding 0.3.0, each a proposal written against Core v1.3 rev. 11 and the reference files 5.2.0. The names of <xref target="artifact-types" /> are those the extensions index declares at the same commit <xref target="DPS-NAMES" />, with the digest contexts stated in the terms of the Canonical Payload Binding since that index's revision of 27 October. Since 28 October the anchoring extension reads a Receipt whose protected header carries alg -8 (EdDSA), with a finding that <xref target="RFC9864" /> deprecates it in favour of -19; a statement stays pinned to -19. Each extension states its version in every document it defines; this document names them so that a reader can check the same tree.</t>
+
+</section>
+</section>
+<section anchor="conventions-and-definitions"><name>Conventions and Definitions</name>
+
+<t>The key words "<bcp14>MUST</bcp14>", "<bcp14>MUST NOT</bcp14>", "<bcp14>REQUIRED</bcp14>", "<bcp14>SHALL</bcp14>", "<bcp14>SHALL
+NOT</bcp14>", "<bcp14>SHOULD</bcp14>", "<bcp14>SHOULD NOT</bcp14>", "<bcp14>RECOMMENDED</bcp14>", "<bcp14>NOT RECOMMENDED</bcp14>",
+"<bcp14>MAY</bcp14>", and "<bcp14>OPTIONAL</bcp14>" in this document are to be interpreted as
+described in BCP 14 <xref target="RFC2119" /> <xref target="RFC8174" /> when, and only when, they
+appear in all capitals, as shown here.</t>
+
+
+
+<t>Decision record, action-binding attachment, stage, checkpoint, witness, trust policy and verification report are used as the Standard and its extensions define them. Signed Statement, Transparency Service and Receipt are used as <xref target="RFC9943" /> and <xref target="RFC9942" /> define them. Build attestation, provenance predicate and bill of materials are used as <xref target="IN-TOTO" />, <xref target="SLSA" /> and <xref target="SPDX" /> define them.</t>
+
+</section>
+<section anchor="what-the-decision-layer-adds"><name>What the decision layer adds</name>
+
+<t>The decision record preserves the outcome, options, reasons, and stated authority. Under Sections 5.1 and 5.2 of <xref target="DPS-CORE"/>, affirmation requires an explicit human act. The record captures the actor, method and time and is sealed at affirmation. A correction creates a new record linked by <tt>supersedes</tt> and preserves the original. For a particular execution, check which record applied at the time.</t>
+<t>The action-binding attachment records the stages of a particular action and commits to the specification shown and approved, the subsequent request and re-check, and the execution evidence. A person's signature over the approval commitment authenticates the approved specification under the relying party's trust policy. The issuer of a calling receipt and the approver can be different parties.</t><t>Report separate findings for the approved bytes, presentation to the person, the person's authority for the occurrence, and the resulting effect. A signed presentation digest identifies a representation. Evidence of the presentation path is needed to show that the representation was used at the approval ceremony. Authority depends on the applicable mandate and policy, and effect depends on evidence from a source competent to observe the target.</t></section>
+<section anchor="where-it-attaches-in-the-software-supply-chain"><name>Where it attaches in the software supply chain</name>
+
+<t>A release statement can cite the decision and attachment alongside build provenance and the bill of materials. The approved specification should identify the operation, target, artifact and relevant policy. Where it commits to an artifact or a bill of materials, compare the authenticated artifact digests with those approved. The same stages apply to an agent action, with the tool, target and effect-bearing parameters in the specification.</t></section>
+<section anchor="artifact-types"><name>Artifact types for typed digest references</name>
+
+<t>The Canonical Payload Binding <xref target="I-D.mih-sokolov-scitt-payload-binding" /> defines a typed digest reference, {type, purpose, digest_alg, digest}, and leaves artifact types to the consuming profile: an artifact type is identified by a stable specification, whose declaration binds the exact type token to a digest context (its pre-image, its canonicalization named by its CPB identifier, the hash function, the digest_alg token and the output representation), and the consuming profile names the declarations it accepts (CPB -05 section 8.1, -06 section 9). An entry's identity is the {type, digest_alg, digest} triple. This document uses two, both declared in the Standard's repository under its own namespace, <spanx style="verb">org.decisionprovenancestandard</spanx> <xref target="DPS-NAMES" />. The repository declares each name, what it identifies and which digest context it uses in those terms: the decision record is cited by its seal, taken over the covered bytes that portable verification defines; the attachment by the SHA-256 of its bytes, as the action binding extension defines them. This document does not restate the rules and only says how the references are carried. A name never changes meaning; a different digest rule would get a new name.</t>
+
+<section anchor="decisionrecord"><name>decision_record</name>
+
+<t><list style="symbols">
+  <t>type: org.decisionprovenancestandard.decision_record</t>
+  <t>digest: as <xref target="DPS-NAMES" /> declares it for this name, by reference to portable verification <xref target="DPS-PV" />; the same value as the entry's seal_hash.</t>
+</list></t>
+
+</section>
+<section anchor="actionbindingattachment"><name>action_binding_attachment</name>
+
+<t><list style="symbols">
+  <t>type: org.decisionprovenancestandard.action_binding_attachment</t>
+  <t>digest: as <xref target="DPS-NAMES" /> declares it for this name: the plain SHA-256 of the attachment's bytes, computed as the action binding report computes its attachment_digest; not the sealed digest of the signatures extension <xref target="DPS-SIGNATURES" />.</t>
+</list></t>
+
+</section>
+<section anchor="what-a-verified-reference-shows"><name>What a verified reference shows</name>
+
+<t>A reference that verifies shows only that the cited bytes have the digest it carries. It does not show that they are a decision record or an attachment, which one they are, or anything they state: that is for the document's own check, which reports it.</t>
+
+</section>
+<section anchor="carrying-the-references"><name>Carrying the references</name>
+
+<t>In a capsule, the references are carried in references[] as the capsule profile allows, in the style of <xref target="I-D.rampalli-scitt-capsule-provenance-binding" />; in an AgentInteractionRecord, in external_refs; for a receipt whose object is closed (Section 3 of <xref target="I-D.noa-scitt-ai-agent-receipt" />), this document describes a separate Signed Statement carrying typed references to the receipt and to the decision record, subject to the Transparency Service's registration policy, while leaving the receipt and the bytes of any existing envelope carrying it unchanged; Section 8.4 of <xref target="I-D.noa-scitt-ai-agent-receipt" /> discusses separate signed artifacts for the claims listed in its Section 8.1, but does not define this composition; the reference's type is the identifier the receipts carry in their spec member, "noa.receipt/0.1", and its digest is the profile's own value, "sha256:" followed by the lowercase hexadecimal SHA-256 of the receipt's canonical form with only chain.hash and sig.value omitted, which for a valid receipt equals its chain.hash, kept in that prefixed representation by the declaration; the reference binds that canonical receipt content, does not itself authenticate the receipt's signature, which is the profile's own check, and binds neither the serialized file, nor a COSE statement carrying the receipt, nor its Transparency Receipt; in a release statement, in the cpb-refs protected header of CPB -06 section 9.3, marked critical where the consuming profile requires the references to be understood, or in the statement's own payload. A capsule's Producer Envelope, a COSE_Sign1 over the raw capsule identifier with exactly alg, content type and kid in its protected header, is unchanged by the references, which live in the capsule's payload. Nothing in the citing profile's protected header or verification changes. The cited artifacts travel beside the citing record, in a portable verification export and a signatures attachment, or are obtained from the issuer.</t>
+
+<t>Where a reference is carried, which identifier rule its digest follows and how two references compare are questions several drafts share. <xref target="I-D.mih-scitt-common-layer" /> collects the rules their sources already state and lists what they leave open. This document keeps the placements above and the declarations of <xref target="artifact-types" />, and settles none of the items that document lists as open.</t>
+
+</section>
+</section>
+<section anchor="verification"><name>Verification</name>
+
+<t>A verifier that holds the citing record, the decision record, the attachment and its own trust policy:</t>
+
+<t><list style="numbers" type="1">
+  <t>resolves each typed digest reference as CPB describes, and stops at Failed for a digest that does not match;</t>
+  <t>runs the action binding reference check on the attachment with the record, which reports the stages' consistency, the issuer signature where there is one, the time, and the pairing of the report with its documents;</t>
+  <t>runs the signatures check on the approver's signature over the outcome stage, where one is carried beside;</t>
+  <t>compares what the citing record commits to about the action, its operation or tool, its target, the digest of its arguments or of its recorded input, and the execution occurrence, with the approved specification the attachment carries, member by member as each composition defines, and reports each agreement on its own: a reference that resolves to a valid record and attachment approving a different action fails here and nowhere earlier, since resolving a reference is not accepting its content (<xref target="I-D.mih-sokolov-scitt-payload-binding" /> says so of its references); <xref target="INTEROP" /> carries that case for each composition;</t>
+  <t>where it holds the artifact, the build attestation or the bill of materials, recomputes the digests the approved specification names and reports each agreement on its own;</t>
+  <t>reads the result dimension by dimension; it <bcp14>MUST NOT</bcp14> merge them into one pass or fail, and it <bcp14>MUST NOT</bcp14> report more than those checks find. A relying party may still decide, under its own policy, whether the results it reads are enough for its purpose; the report itself keeps them apart. A separate policy decision may consume the individual findings and name the rule used for its overall conclusion.</t>
+</list></t>
+
+<t>The extension repositories supply the reference checks and their applicable digest contexts. Run format and signature checks before drawing conclusions from an authenticated field. See <xref target="DPS-ACTION-BINDING" /> and <xref target="DPS-CHECKER-CLARIFICATION" />.</t><section anchor="one-occurrence"><name>Reviewing one occurrence</name>
+
+<t>Consider one organisation that later supplies evidence of a particular release or agent action to a reviewer who does not take the agent's or operator's word for what happened. The evidence can stay with the organisation until the review. This reading uses the existing records in their native formats. No identifier shared across organisations, central evidence store or new receipt format is needed. The reviewer chooses the sources it accepts for each fact before accepting the packet.</t>
+
+<t><list style="numbers" type="1">
+  <t>Resolve the decision and attachment as above. Recover the exact specification and presentation bytes in their declared digest contexts. Verify the person's signed commitment to both. Compare all effect-bearing terms, including operation, target, units, parameters, and any bounds, with what the view communicates. A view that hides the target cannot support a finding that the target was presented. A signed view digest identifies a representation. To report an actual presentation, the reviewer also needs evidence from a presentation path it trusts, binding that representation to this approval ceremony. User presence and user verification give narrower findings. Records of questions, responses or a confirmation step can document the review procedure. Understanding is outside the verifier's observations.</t>
+  <t>Resolve the authority effective for that person, operation and time using a source the reviewer accepts for delegation or entitlement. Resolve the policy identifier in the approved specification to immutable content, recompute the commitment and retain the dependencies that determine the effective rules. A mutable name alone leaves the policy comparison undetermined. If an execution uses a later policy, preserve both versions and verify that the originally approved bounds still hold under the rules actually applied. Later withdrawal can block use. A later expansion cannot enlarge the earlier grant.</t>
+  <t>For a standing approval the signed object specifies the programme and its limits. Verify that this occurrence falls within those limits. Report separately the human approval of the programme and the executor's application of it to this occurrence. Under either mode inspect the re-check for this particular attempt, including a retry. Establish the live authority, revocation, expiry and remaining allowance at that boundary. For a consumable limit the stated unit matters: an attempt, an accepted request and a completed effect can have different counts. Checking the last available unit requires evidence of a reservation or equivalent serialisation covering competing uses. After an ambiguous outcome, reconcile the first occurrence before treating a retry as a new effect.</t>
+  <t>Verify the executor's account of the request and the target's evidence of the result using each format's own rules. Join the approved and attempted specification to the actual inputs and to an occurrence value authenticated on the observation side, such as the idempotency key in the recorded request. Compare the observed result with the effect claimed, including the target and amount where applicable. A receipt for dispatch or acceptance alone leaves completion open. Two attestations of the same occurrence need an authenticated join and issuers competent to observe the respective facts. A copied trace identifier or an unprotected back-reference cannot supply that join.</t>
+  <t>State the source of each observation and whether the reviewer trusts it for that fact independently of the operator. For a claim that approval preceded execution, use a causal dependency enforced by a trusted execution boundary, or independently supported time bounds that establish that order. A timestamp over the completed packet supplies only an upper bound on the existence of those bytes. Report each verified claim, each contradiction and each unavailable item separately, including the outstanding assumptions. Localised identifiers or disclosed commitments can be sufficient for this review.</t>
+</list></t>
+
+<t>Suppose a withdrawal states an effective time of 10 and is registered at time 30. A refund occurs at time 20. If withdrawal takes effect on registration, the mandate is still in force at 20. If the stated effective time governs, it is already withdrawn. The same refund meets the amount limit under either rule.</t>
+
+<t>A reviewer can authenticate the approval even if the execution evidence conflicts with it. Conversely an independently confirmed effect may have no verifiable personal approval. An operator controlling both presentation and execution can produce internally consistent records for either story. In that setting, independent observation of the particular disputed fact determines how far the reviewer can go.</t>
+
+</section>
+<section anchor="joins"><name>Interoperability of the joins</name>
+
+<t>For each join, identify the occurrence, the native field on each side, its exact bytes and encoding, the authenticated signer, and the claim the field supports. Check each commitment by its native rule, then compare the underlying operation, target and parameters using a stated mapping. An arguments digest, a digest of a complete action specification and a settlement action hash can all legitimately differ.</t><t>In the refund fixture, the application checks can succeed when a signed approval covers EUR 120 and authenticated execution evidence records EUR 150. The cross-record comparison detects the discrepancy. In the AIR/DPS follow-up, case C01 preserves the global input digest for EUR 120 while the selected call commits to EUR 150. The six tested joins still pass. Identify the selected occurrence and compare its authenticated arguments to the approved specification. Equal parameters alone cannot identify an occurrence. See <xref target="signed-example" /> and <xref target="implementation-status" />.</t></section>
+</section>
+<section anchor="checkpoints"><name>Checkpoints in a Transparency Service</name>
+
+<t>A witness's checkpoint over a chain of decision records is a signed statement whose payload is the checkpoint's signed bytes under the anchoring extension's shared rule, with its Receipt, as the anchoring extension defines under "A transparency service as a checkpoint source" at commit 1f7dd40d7ad30783013228ca4e060ef15c29a2bc. This document adds no rule; it names what a Transparency Service operator and a verifier need:</t>
+
+<t><list style="symbols">
+  <t>the statement's protected header <xref target="RFC9052" />: alg -19, kid the witness key's reference, CWT claims <xref target="RFC9597" /> iss the key's holder and sub the chain;</t>
+  <t>the leaf: the statement's bytes as registered, under the <xref target="RFC9162" /> leaf hash; a Transparent Statement is carried with its receipts taken out. A service that defines its entry otherwise, for example as the digest of the statement's Sig_structure, issues Receipts the extension does not verify, and says so (<xref target="related" />);</t>
+  <t>what a Receipt shows: that the service signed a root of its log under which the statement is included; the tree size and the leaf index a receipt states are not covered by its signature. When a claim depends on a particular tree size or leaf index, the verifier needs evidence that authenticates the claimed value. A separately signed head binds its size if that size is signed. Establishing the index also requires linking the index to the entry and authenticated tree under the chosen proof rules. The inclusion Receipt alone leaves consistency unchecked in this version, and the extension reads no registration time from it;</t>
+  <t>a verifier examining history compares retained checkpoints and verifies the applicable consistency proof between authenticated heads. It can detect a truncated history relative to a head it already trusts or conflicting views it obtains. A single internally consistent prefix cannot reveal a withheld suffix or an unseen fork. A second log that registers the same bytes observes their registration, not their truth;</t>
+  <t>the registration policy is the operator's <xref target="RFC9943" />. A verifier never relies on it: it accepts only statements from the witness keys and chains its own trust policy lists for that service. A service may mirror that list in its policy.</t>
+</list></t>
+
+</section>
+<section anchor="worked-examples"><name>Worked examples</name>
+
+<section anchor="a-software-release-decision"><name>A software release decision</name>
+
+<t>The release example links approval of release 2.3.1 to the build, artifact digest and bill of materials. Its unsigned template exercises reference and stage checks. The separate signed PRIA fixture in <xref target="implementation-status" /> exercises two reference rules and receipts on two logs for one release statement.</t></section>
+<section anchor="an-agent-action-capsule-citing-a-decision"><name>An agent action capsule citing a decision</name>
+
+<t>The same record and attachment, cited from an Agent Action Capsule by two typed digest references in references[]. The capsule reference library parses the capsule strictly and verifies it; a verifier of the Standard resolves both references to the documents it holds. Nothing in the capsule's protected header or verification changed.</t>
+
+</section>
+<section anchor="signed-example"><name>A signed approval composed with an execution receipt</name>
+
+<t>The refund fixture composes a signed approval with execution evidence. The approval and execution checks can both pass even when the approved and observed amounts differ. The comparison depends on linking the evidence to the same occurrence.</t><t>A signed TMIF system manifest cites a synthetic decision-evidence packet by digest. Hold the signed manifest and its evidence reference fixed and vary only the resolver's response. The application reader compares approved and observed amounts after it resolves and validates the cited evidence.</t><ul><li>The cited packet matches the digest. The application check reports EUR 120 approved and EUR 150 executed.</li><li>The packet is unavailable. The comparison remains unresolved.</li><li>A different, intact packet is supplied. The reference check reports a digest mismatch and the comparison remains unresolved.</li></ul><t>In all three presentations the manifest signature verifies. The evidence URI, local resolver and packet format are choices of the test. The test uses a one-leaf component log and synthetic evidence. The composition and its offline replay are described in <xref target="implementation-status" />.</t></section>
+<section anchor="halt-resume"><name>A plan halted after its first step and resumed under a decision</name>
+
+<t>A plan halts after step 0. Resumption requires a decision that cites the authenticated state at the halt and its adjudication. Steps 1 and 2 cite that decision. The fixture classifies four evidence views.</t><t>Findings checked with complete inputs</t><ul><li>All references and resumption joins verify: <tt>resumed_under_decision</tt>.</li><li>The decision names the state before step 0 and the manifest names the state after it (N16): <tt>mismatch</tt>.</li></ul><t>Findings limited to the available evidence</t><ul><li>The named adjudication is absent (N23): <tt>unavailable</tt>. The adjudication-dependent joins are unevaluated. Independently supported comparisons, including the checkpoint state, remain reportable.</li><li>Only the halt is recorded (H): <tt>halted_no_resumption</tt>.</li></ul><t>N23 and H classify the evidence in the supplied view. Post-halt steps without the decision citation fail the resumption check (N15). The supplied prefix leaves final closure open because the run may have continued after it was exported.</t><t>A companion fixture establishes closure within a stated record scope under its trust policy. It combines an authorized closure decision and an authenticated completeness assertion binding the run identifier, scope and end boundary to the exact record set committed to by the export digest, and to the closure decision digest. A missing input leaves closure unestablished. A changed export, wrong scope, or unauthorized signer prevents a successful result. Both fixtures are synthetic and use test keys.</t></section>
+</section>
+<section anchor="related"><name>Related work</name>
+
+<t>Singh, Cobbe, and Norval <xref target="SINGH-DECISION-PROVENANCE" /> describe how tracing data flows across systems can support accountability for decisions. Cobbe, Lee, and Singh <xref target="COBBE-REVIEWABLE-ADM" /> describe how records from across the lifecycle of an automated decision-making system can make it reviewable. This profile addresses a specific verification task within that broader work. It uses a Decision Provenance Standard record and its proposed extensions to bind a recorded human decision to an exact action. SCITT receipts let the verifier check registration of statements that carry or reference the evidence. In the refund example in <xref target="joins" />, the approval covers EUR 120 and the execution evidence records EUR 150. A receipt can verify registration of its statement. Comparing the approved and executed amounts reveals the mismatch.</t>
+
+<t>Canonical Payload Binding <xref target="I-D.mih-sokolov-scitt-payload-binding" /> supplies the typed reference mechanism. The Common Layer <xref target="I-D.mih-scitt-common-layer" /> describes shared statement and reference rules across profiles. This document applies those rules to decision records, action-binding attachments and the conclusions a relying party can draw from them.</t><t>Agent Action Capsules <xref target="I-D.mih-scitt-agent-action-capsule" />, authorization receipts <xref target="I-D.schrock-ep-authorization-receipts" /> and decision and outcome receipts <xref target="I-D.gruszka-audit-decision-receipts" /> can supply records for that composition. Execution evidence <xref target="I-D.thaha-scitt-agent-execution-evidence" /> and verdict records <xref target="I-D.wright-verdict-record" /> illustrate why each record's authenticated claim and its role in the comparison must be identified.</t><t>SCITT time anchors <xref target="I-D.fassbender-scitt-time-anchor" /> describe independent evidence of prior existence. The relying party still needs a rule that establishes the relative order of the approval and the action, when order matters.</t></section>
+<section anchor="open-questions"><name>Open questions</name>
+
+<ul><li>Can a relying party starting from only the PRIA reference discover the intended target and identify the digest rule used for the match? The replay in Section 11 supplied the target to the reader.</li><li>What authenticated evidence of authority, withdrawal, and occurrence order can a deployment require without disclosing unrelated records?</li><li>When would registering a decision record directly add a property beyond publishing its witness checkpoint?</li></ul></section>
+<section anchor="implementation-status"><name>Implementation Status</name>
+
+<t>Note to the RFC Editor: this section is to be removed before publication as an RFC. It records implementations known to the author at the time of writing, following <xref target="RFC7942" />; listing one implies no endorsement, and the author has verified only the ones he ran.</t>
+
+<t>The public fixture repository <xref target="INTEROP" /> contains release, capsule, refund and plan examples and records their native checks. The one-chain passkey control R1 detects that an assertion for EUR 120 has been carried into a chain rebuilt for EUR 150, even where other native checks succeed. R7 has no assertion and leaves personal approval unsupported.</t><t>Justin Dobson (sebbi.pro) wrote a separate reader for three synthetic refunds (<xref target="one-occurrence" />). All 12 findings agreed (authority and amount under two time rules). It rejected a changed withdrawal signature and a time altered without re-signing. Here withdrawal_sha256 covers the entire withdrawal record, including the signature.</t>
+<t>A signed PRIA release example starts with one statement and three held receipts: two iSoluce receipts at sizes 160 and 167, index 159, and one AAC receipt. On these inputs iSoluce inclusion uses the exact supplied COSE envelope as its leaf input and AAC inclusion uses the SHA-256 of the COSE Sig_structure with empty external AAD. The test holds the receipts and reference digests fixed.</t><ul><li>Original statement: both references match, all three inclusions verify, and the issuer signature verifies.</li><li>Last bit of the issuer signature flipped: the exact-envelope reference mismatches, both iSoluce inclusions and the issuer signature fail, and the ToBeSigned reference and AAC inclusion still verify.</li><li>One payload byte changed: both references mismatch, all three inclusions fail, and the issuer signature fails.</li></ul><t>An external reviewer used proofbundle to check both references and the issuer signature. The reviewer separately checked all three inclusions. The issuer key was pinned to a repository revision. Both service keys came from the packet. This replay did not establish historical key authority, discover the target from a reference or check consistency between log heads.</t><t>The TMIF composition in <xref target="signed-example" /> was reproduced offline from a fixed manifest, signed component, local receipt and two synthetic evidence packets. The author's reader evaluates the signed reference before running the Decision Provenance application check.</t><t>In a laboratory experiment the author reissued a Receipt and tree head under ML-DSA-44 <xref target="RFC9964" /> for the same statement and root. The prior OpenTimestamps proof still authenticated the original checkpoint bytes. It provided no inclusion path for the newly signed bytes. This experiment used separate lab keys.</t><t>The replay index at <eref target="https://isoluce.net/scitt-replays-aafc96ca7511/" /> provides the three archives, SHA-256 digests and commands.</t></section>
+<section anchor="security-considerations"><name>Security Considerations</name>
+
+<t>An organisation can disclose evidence for the particular interaction under review to an authorized reviewer. A rule that needs a withheld piece leaves the dependent finding open until the reviewer can obtain and check that piece. Restrict an interaction identifier to the context needed to resolve the evidence. Storing a digest preserves a comparison to bytes the reviewer later obtains. A digest of a small set of guessable inputs can itself disclose information about the content.</t>
+
+<t>Where the approver's signature is carried, the signature authenticates the approval commitment. Binding it to an actual execution requires separate evidence of that execution; an authority reference stays the issuer's statement unless checked against an independent source; it does not establish the truth of the decision's inputs, nor that the artifact a specification names is safe: that stays with the build attestations and the reviews they record. A relying party that needs a signed approval requires one in its own configuration and does not accept an unsigned attachment: anyone holding a signed attachment can remove its signature and present it as unsigned, and only a seal beside it shows that. Keys and sources of trust come from the verifier's own trust policy, never from the artifacts. Every stage time in an attachment is the issuer's: a consistent set of them shows what the issuer recorded, not that the approval preceded the effect, since the issuer can date every stage as it likes. What bounds the order from outside is an independent timestamp over the approval signature's value, which the anchoring extension carries, and what the execution side observed itself, such as a request identifier under a receipt's own commitment (Section 11). A Receipt states no time; an OpenTimestamps proof shows only that bytes existed before a block was mined; an RFC 3161 token can additionally provide a civil-time bound under the timestamp authority selected by the verifier. A decision record and its attachment carry personal data, the names of the accountable owner, the approver and the attestor, and the rationale of a decision; only their digests are registered in a Transparency Service, and the documents themselves travel under the issuer's control, to the parties that hold the citing statement; this document defines no selective disclosure of their members. A member by which an execution receipt names a decision record, when it sits outside what the receipt's own digest or signature covers, is the producer's assertion and shows nothing by itself; a verifier reports it as such. The binding runs the other way: the decision layer's attempt and result cite values the receipt commits to, its identifier and its output digest, and where the executor sends the request identifier as the target's idempotency key, that key is under the receipt's own commitment as part of the recorded input. The same holds for a human-approval flag in a receipt: it is the producer's claim, and only an approval of that exact specification, signed, under the decision layer, makes it more. The anchoring extension's security considerations apply.</t>
+
+</section>
+<section anchor="iana-considerations"><name>IANA Considerations</name>
+
+<t>This document registers no media type in this revision; the content type stays optional in the anchoring extension.</t>
+
+</section>
+
+
+  </middle>
+
+  <back>
+
+
+<references anchor="sec-combined-references" title="References">
+
+    <references anchor="sec-normative-references" title="Normative References">
+
+
+
+<reference anchor="RFC2119">
+  <front>
+    <title>Key words for use in RFCs to Indicate Requirement Levels</title>
+    <author fullname="S. Bradner" initials="S." surname="Bradner" />
+    <date month="March" year="1997" />
+    <abstract>
+      <t>In many standards track documents several words are used to signify the requirements in the specification. These words are often capitalized. This document defines these words as they should be interpreted in IETF documents. This document specifies an Internet Best Current Practices for the Internet Community, and requests discussion and suggestions for improvements.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="BCP" value="14" />
+  <seriesInfo name="RFC" value="2119" />
+  <seriesInfo name="DOI" value="10.17487/RFC2119" />
+</reference>
+<reference anchor="RFC8174">
+  <front>
+    <title>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</title>
+    <author fullname="B. Leiba" initials="B." surname="Leiba" />
+    <date month="May" year="2017" />
+    <abstract>
+      <t>RFC 2119 specifies common key words that may be used in protocol specifications. This document aims to reduce the ambiguity by clarifying that only UPPERCASE usage of the key words have the defined special meanings.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="BCP" value="14" />
+  <seriesInfo name="RFC" value="8174" />
+  <seriesInfo name="DOI" value="10.17487/RFC8174" />
+</reference>
+<reference anchor="RFC9052">
+  <front>
+    <title>CBOR Object Signing and Encryption (COSE): Structures and Process</title>
+    <author fullname="J. Schaad" initials="J." surname="Schaad" />
+    <date month="August" year="2022" />
+    <abstract>
+      <t>Concise Binary Object Representation (CBOR) is a data format designed for small code size and small message size. There is a need to be able to define basic security services for this data format. This document defines the CBOR Object Signing and Encryption (COSE) protocol. This specification describes how to create and process signatures, message authentication codes, and encryption using CBOR for serialization. This specification additionally describes how to represent cryptographic keys using CBOR.</t>
+      <t>This document, along with RFC 9053, obsoletes RFC 8152.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="STD" value="96" />
+  <seriesInfo name="RFC" value="9052" />
+  <seriesInfo name="DOI" value="10.17487/RFC9052" />
+</reference>
+<reference anchor="RFC9942">
+  <front>
+    <title>CBOR Object Signing and Encryption (COSE) Receipts</title>
+    <author fullname="O. Steele" initials="O." surname="Steele" />
+    <author fullname="H. Birkholz" initials="H." surname="Birkholz" />
+    <author fullname="A. Delignat-Lavaud" initials="A." surname="Delignat-Lavaud" />
+    <author fullname="C. Fournet" initials="C." surname="Fournet" />
+    <date month="June" year="2026" />
+    <abstract>
+      <t>CBOR Object Signing and Encryption (COSE) Receipts prove properties of a Verifiable Data Structure (VDS) to a verifier. VDSs and associated Proof Types enable security properties, such as minimal disclosure, transparency, and non-equivocation. Transparency helps maintain trust over time and has been applied to certificates, end-to-end encrypted messaging systems, and supply chain security. This specification enables concise transparency-oriented systems by building on Concise Binary Object Representation (CBOR) and COSE. The extensibility of the approach is demonstrated by providing CBOR encodings for Merkle inclusion and consistency proofs.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="RFC" value="9942" />
+  <seriesInfo name="DOI" value="10.17487/RFC9942" />
+</reference>
+<reference anchor="RFC9943">
+  <front>
+    <title>An Architecture for Trustworthy and Transparent Digital Supply Chains</title>
+    <author fullname="H. Birkholz" initials="H." surname="Birkholz" />
+    <author fullname="A. Delignat-Lavaud" initials="A." surname="Delignat-Lavaud" />
+    <author fullname="C. Fournet" initials="C." surname="Fournet" />
+    <author fullname="Y. Deshpande" initials="Y." surname="Deshpande" />
+    <author fullname="S. Lasker" initials="S." surname="Lasker" />
+    <date month="June" year="2026" />
+    <abstract>
+      <t>Traceability in supply chains is a growing security concern. While Verifiable Data Structures (VDSs) have addressed specific issues, such as equivocation over digital certificates, they lack a universal architecture for all supply chains. This document defines such an architecture for single-issuer signed statement transparency. It ensures extensibility and interoperability between different transparency services as well as compliance with various auditing procedures and regulatory requirements.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="RFC" value="9943" />
+  <seriesInfo name="DOI" value="10.17487/RFC9943" />
+</reference>
+
+<reference anchor="I-D.mih-sokolov-scitt-payload-binding">
+   <front>
+      <title>Canonicalization Declaration for SCITT Signed Statements</title>
+      <author fullname="Steven Mih" initials="S." surname="Mih">
+         <organization>Action State Group, Inc.</organization>
+      </author>
+      <author fullname="Anton Sokolov" initials="A." surname="Sokolov">
+         <organization>Tyche Institute</organization>
+      </author>
+      <date day="25" month="October" year="2026" />
+      <abstract>
+	 <t>   Independently written systems that anchor records to a SCITT
+   Transparency Service repeatedly need the same construction: a
+   canonical form of structured content, a content-addressed identifier
+   derived from that form, binding to a SCITT Signed Statement and
+   Receipt, and references that cite external artifacts by digest.  This
+   document, referred to as CPB, specifies that construction as
+   declarations rather than as a payload format.  A payload profile
+   declares its canonicalization algorithm and exclusion set and thereby
+   obtains a reproducible derived identifier.  A CPB Signed Statement
+   carries either the complete statement content as specified by RFC
+   9943 or a digest of content held elsewhere using the COSE Hash
+   Envelope of RFC 9995.  CPB also defines an abstract typed digest
+   reference information model and one optional protected-header
+   encoding, cpb-refs; a payload profile may instead define its own
+   reference serialization.  An IANA registry assigns the
+   canonicalization algorithm identifiers that these declarations name.
+   CPB does not define payload content formats, establish or require a
+   universal artifact-type registry, or require either typed-reference
+   carrier.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-mih-sokolov-scitt-payload-binding-06" />
+   
+</reference>
+
+<reference anchor="DPS-SIGNATURES" target="https://github.com/decision-provenance-standard/standard/tree/1f7dd40d7ad30783013228ca4e060ef15c29a2bc/extensions/signatures">
+  <front>
+    <title>Signatures extension 0.2.0 of the Decision Provenance Standard</title>
+    <author fullname="Laurent Lemonnier" initials="L." surname="Lemonnier">
+      <organization />
+    </author>
+    <date month="October" year="2026" />
+  </front>
+</reference>
+<reference anchor="DPS-PV" target="https://github.com/decision-provenance-standard/standard/tree/1f7dd40d7ad30783013228ca4e060ef15c29a2bc/extensions/portable-verification">
+  <front>
+    <title>Portable verification extension 0.3.0 of the Decision Provenance Standard</title>
+    <author fullname="Laurent Lemonnier" initials="L." surname="Lemonnier">
+      <organization />
+    </author>
+    <date month="October" year="2026" />
+  </front>
+</reference>
+<reference anchor="DPS-NAMES" target="https://github.com/decision-provenance-standard/standard/blob/1f7dd40d7ad30783013228ca4e060ef15c29a2bc/extensions/README.md#names-for-typed-references">
+  <front>
+    <title>Extensions of the Decision Provenance Standard, Names for typed references</title>
+    <author fullname="Laurent Lemonnier" initials="L." surname="Lemonnier">
+      <organization />
+    </author>
+    <date month="October" year="2026" />
+  </front>
+</reference>
+<reference anchor="DPS-ACTION-BINDING" target="https://github.com/decision-provenance-standard/standard/tree/1f7dd40d7ad30783013228ca4e060ef15c29a2bc/extensions/action-binding">
+  <front>
+    <title>Action binding extension 0.3.0 of the Decision Provenance Standard</title>
+    <author fullname="Laurent Lemonnier" initials="L." surname="Lemonnier">
+      <organization />
+    </author>
+    <date month="October" year="2026" />
+  </front>
+</reference>
+
+
+    </references>
+
+    <references anchor="sec-informative-references" title="Informative References">
+
+<reference anchor="DPS-PROPOSALS" target="https://github.com/decision-provenance-standard/standard/issues/21">
+  <front>
+    <title>Optional extensions: binding an approval to the action carried out, and portable verification</title>
+    <author fullname="Yohay Etsion" initials="Y." surname="Etsion"><organization /></author>
+    <date day="29" month="September" year="2026" />
+  </front>
+  <seriesInfo name="DPS issue" value="21"/>
+</reference>
+<reference anchor="DPS-CHECKER-CLARIFICATION" target="https://github.com/decision-provenance-standard/standard/pull/108">
+  <front>
+    <title>Action binding: which report dimensions concern the attachment, for a checker that cites it (#106)</title>
+    <author fullname="Laurent Lemonnier" initials="L." surname="Lemonnier">
+      <organization />
+    </author>
+    <date day="10" month="November" year="2026" />
+  </front>
+</reference>
+<reference anchor="DPS-CORE" target="https://decisionprovenancestandard.org">
+  <front>
+    <title>The Decision Provenance Standard, Core v1.3 (reading edition rev. 11)</title>
+    <author fullname="Yohay Etsion" initials="Y." surname="Etsion">
+      <organization />
+    </author>
+    <date year="2026" />
+  </front>
+</reference>
+
+
+
+<reference anchor="I-D.mih-scitt-agent-action-capsule" target="https://datatracker.ietf.org/doc/html/draft-mih-scitt-agent-action-capsule-06">
+   <front>
+      <title>An Agent Action Capsule Profile for SCITT</title>
+      <author initials="S." surname="Mih" fullname="Steven Mih">
+         <organization>Action State Group, Inc.</organization>
+      </author>
+      <date month="November" day="25" year="2026" />
+      <abstract>
+	 <t>   This document defines a SCITT statement profile for recording what an
+   AI agent did: the Agent Action Capsule.  A Capsule is a digest-
+   committed record of one agent action carrying its verdict-level
+   disposition (executed, blocked, denied, errored, timed out), the
+   deterministic constraints that were evaluated, the effect that was
+   committed together with a confirmed-effect binding that distinguishes
+   a dispatched attempt from an observed result, and an honest human-in-
+   the-loop flag.  Capsules are identified independently of signing and
+   MAY be authenticated by one or more COSE_Sign1 Producer Envelopes.
+   Its Capsule ID can separately be made transparent by registration in
+   a SCITT Transparency Service.  A Capsule is recorded on every
+   verdict, including refusals: a blocked or denied Capsule is the
+   auditor-grade evidence that a gate worked.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-mih-scitt-agent-action-capsule-06" />
+   
+</reference>
+
+<reference anchor="I-D.rampalli-scitt-capsule-provenance-binding">
+   <front>
+      <title>Binding Per-Action Authorization and Memory Provenance into Agent Action Capsules</title>
+      <author fullname="KARTHIK RAMPALLI" initials="R." surname="Karthik">
+         <organization>Glyphzero, Inc.</organization>
+      </author>
+      <date day="4" month="July" year="2026" />
+      <abstract>
+	 <t>   The Agent Action Capsule (AAC) profile (draft-mih-scitt-agent-action-
+   capsule) records what an autonomous agent actually did -- executed,
+   blocked, denied, errored, or timed out -- with a structural binding
+   that prevents an attempt from being presented as a completion.  AAC
+   deliberately does not define the authority that permitted an action;
+   it carries that authority as an opaque reference.  Two companion
+   profiles supply what that reference can point to: a per-action
+   authorization profile (draft-rampalli-aiagent-authz-hmac) records
+   that an action was permitted (the "may"), and a memory-provenance
+   profile (draft-rampalli-aiagent-memory-provenance) records the source
+   and trust state of the belief on which the agent acted (the "why-
+   believed").
+
+   This document specifies how the latter two are bound into an AAC
+   Capsule.  It defines (a) what the AAC "disposition.authority"
+   reference MAY resolve to, (b) a namespaced, payload-only extension
+   carrying an authorization-token reference, a memory chain root, and a
+   quarantine attestation, and (c) an OPTIONAL divergence-class value,
+   drawn from the per-action profile, that explains a non-executing AAC
+   verdict.  The binding uses only mechanisms AAC already provides --
+   the opaque authority reference and the payload-extension namespacing
+   convention -- and changes neither AAC's closed protected-header claim
+   set nor its Class 1 verification.  The result is a single verifiable
+   record that answers "may," "did," and "why-believed" together.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-rampalli-scitt-capsule-provenance-binding-00" />
+   
+</reference>
+
+<reference anchor="I-D.noa-scitt-ai-agent-receipt">
+   <front>
+      <title>A SCITT Profile for AI-Agent Action Receipts</title>
+      <author fullname="Tora Toraman" initials="T." surname="Toraman">
+         <organization>NordenSoft</organization>
+      </author>
+      <date day="14" month="August" year="2026" />
+      <abstract>
+	 <t>   This document profiles the IETF SCITT (Supply Chain Integrity,
+   Transparency, and Trust) architecture for AI-agent action receipts:
+   tamper-evident, signed, offline-verifiable records of what an
+   autonomous agent was recorded as doing at the governed boundary,
+   under which recorded principal class, with what recorded verdict, and
+   -- where the issuer records one -- under which policy identity.  Each
+   receipt is a signed record over a canonical JSON payload, hash-
+   chained so that each record commits to its predecessor, and presented
+   either bare -- the payload with its own native signature -- or
+   enveloped in a COSE_Sign1.  This revision specifies how such a
+   receipt is carried as a SCITT Signed Statement, with the protected
+   claims a Transparency Service requires, so that a receipt can be
+   registered.  Registration obtains a Transparency Service's signed
+   proof that the statement was registered in its log -- a property a
+   self-signed chain cannot provide alone.  It does not, by itself, give
+   an offline holder non-equivocation: that requires consistency proofs
+   and monitoring of the log, which this profile does not specify.  The
+   profile makes a deliberately narrow, checkable claim: this is an
+   issuer-authenticated, signature-verifiable, tamper-evident record of
+   the action, the recorded principal class, the recorded verdict, and
+   any policy identity the receipt carries.  It explicitly does not
+   claim that the agent was correct, safe, or wise, that the recorded
+   inputs were true or complete, that a named approver authorized this
+   exact action before it ran, that a downstream controller succeeded,
+   or that any physical effect occurred.  This revision separates those
+   last three as distinct claims with independent failure behaviour,
+   states the boundary of a shared action digest, and keeps a
+   deterministic offline policy-replay capability out of scope.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-noa-scitt-ai-agent-receipt-01" />
+   
+</reference>
+
+<reference anchor="I-D.fassbender-scitt-time-anchor">
+   <front>
+      <title>Umarise's Bitcoin-Anchored Temporal Proofs</title>
+      <author fullname="Jonna Fassbender" initials="J." surname="Fassbender">
+         <organization>Umarise</organization>
+      </author>
+      <date day="23" month="October" year="2026" />
+      <abstract>
+	 <t>   This document describes the mechanism Umarise uses for temporal
+   anchoring of digital artifacts: cryptographic hashes are committed to
+   the Bitcoin blockchain via the OpenTimestamps protocol.  The
+   resulting proof is independently verifiable by any party with access
+   to independently validated Bitcoin chain data, without contacting
+   Umarise or any other anchoring service.  The document is published so
+   that other parties can produce and verify such proofs.  The SCITT
+   Architecture is used as the primary integration example; no changes
+   to it are required.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-fassbender-scitt-time-anchor-08" />
+   
+</reference>
+
+<reference anchor="I-D.schrock-ep-authorization-receipts">
+   <front>
+      <title>Authorization Receipts for High-Risk Agent Actions</title>
+      <author fullname="Iman Schrock" initials="I." surname="Schrock">
+         <organization>EMILIA Protocol, Inc.</organization>
+      </author>
+      <date day="12" month="September" year="2026" />
+      <abstract>
+	 <t>   This document defines the EMILIA Protocol (EP) authorization receipt,
+   an evidence artifact binding an enrolled approver key to one
+   canonical action before execution.  An approver-held key signs an
+   Authorization Context containing the action hash, policy reference,
+   shared authorization instance, per-signoff nonce, audience, and
+   validity window.  A Trust Receipt carries the signed contexts,
+   terminal consumption record, and Merkle inclusion material so a
+   relying party can verify the recorded event offline under
+   independently selected log, directory, policy, and approver trust
+   inputs.
+
+   The receipt establishes only the guarantees of the selected
+   verification profile.  The mapping from an enrolled approver
+   identifier to a natural person is asserted by the directory
+   authority.  Offline verification does not establish current
+   revocation status, global non-replay, comprehension, legality,
+   safety, or execution.  Replay prevention requires an online atomic
+   consumption store at the executor.  The state-machine invariants are
+   machine-checked under the assumptions stated in this document.
+
+   This revision defines the closed EP-AUTHORIZATION-BUNDLE-v1 pre-
+   execution profile and its verification algorithm.  The bundle carries
+   the Action Object, signed Authorization Contexts, signoffs, key
+   proofs, and presentation evidence; it deliberately carries no
+   terminal consumption or execution claim.  An optional, profile-
+   identified authorization binding can commit the human evidence to an
+   independently verified native authorization artifact without
+   replacing that artifact or making this receipt format depend on its
+   transport or trust model.
+
+   A receipt is evidence, not authorization.  This document does not
+   treat a local user interaction as an authorization decision.  It
+   defines one evidence artifact that an authorization architecture can
+   use in a human-confirmation flow: the signed Authorization Context is
+   action-bound confirmation evidence an authorization server MAY
+   validate and bind to the grant it issues.  The resulting Trust
+   Receipt records terminal consumption and remains evidence; neither
+   object makes the authorization decision.  That decision remains with
+   the authorization server.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-schrock-ep-authorization-receipts-13" />
+   
+</reference>
+
+<reference anchor="I-D.thaha-scitt-agent-execution-evidence" target="https://datatracker.ietf.org/doc/html/draft-thaha-scitt-agent-execution-evidence-03">
+   <front>
+      <title>Agent Execution Evidence: A SCITT Profile for Verifiable Records of AI Agent Runs</title>
+      <author initials="S." surname="Thaha" fullname="Shameer Thaha">
+         <organization>Individual Contributor</organization>
+      </author>
+      <author initials="S." surname="Shamsudeen" fullname="Shaibi Shamsudeen">
+         <organization>Individual Contributor</organization>
+      </author>
+      <date month="December" day="3" year="2026" />
+      <abstract>
+	 <t>   AI agents act through calls to models, tools and other agents.
+   Identity work establishes who an agent is and what it may do, but
+   leaves execution-evidence formats and assurance criteria out of
+   scope.  This document profiles the Supply Chain Integrity,
+   Transparency, and Trust (SCITT) architecture for Signed Statements
+   that bind an agent&#x27;s registered identity, declared capabilities,
+   risk-based assessment and supervised operational status to a hash-
+   chained record of every call the agent makes.  It also defines
+   admission records produced where a call is received, and the linking
+   of records for requests that pass between agents of different
+   operators.  It specifies Registration Policy, offline verification
+   and Bundle requirements.  It does not define an accreditation scheme,
+   a universal risk classification, an identifier scheme or a policy
+   language.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-thaha-scitt-agent-execution-evidence-03" />
+   
+</reference>
+
+<reference anchor="I-D.wright-verdict-record" target="https://datatracker.ietf.org/doc/html/draft-wright-verdict-record-05">
+   <front>
+      <title>Verdict Records: Results on Claims that Cite Receipts as Evidence</title>
+      <author initials="D." surname="Wright" fullname="Darren Wright">
+         <organization>Sencor AI S.L.</organization>
+      </author>
+      <date month="December" day="1" year="2026" />
+      <abstract>
+	 <t>   This document defines a verdict record: a statement, bound to its
+   issuer, of a result reached on a claim, together with the evidence
+   the result relies on and the rule by which the result can be re-
+   derived.  Evidence is cited by digest and can be a receipt or record
+   in any format, such as a SCITT Receipt or an Agent Action Capsule.
+   The document defines how a checker checks a verdict record and what
+   such a check does and does not show.  It defines no receipt format
+   and changes none.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-wright-verdict-record-05" />
+   
+</reference>
+
+<reference anchor="I-D.mih-scitt-common-layer">
+   <front>
+      <title>Typed Signed Statements and Cross-Statement References for SCITT</title>
+      <author fullname="Steven Mih" initials="S." surname="Mih">
+         <organization>Action State Group</organization>
+      </author>
+      <author fullname="Laurent Lemonnier" initials="L." surname="Lemonnier">
+         <organization>iSoluce</organization>
+      </author>
+      <author fullname="Shameer Thaha" initials="S." surname="Thaha" />
+      <author initials="R." surname="Malhotra" />
+      <date day="4" month="December" year="2026" />
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-mih-scitt-common-layer-00" />
+</reference>
+
+<reference anchor="I-D.gruszka-audit-decision-receipts" target="https://datatracker.ietf.org/doc/html/draft-gruszka-audit-decision-receipts-14">
+   <front>
+      <title>Decision Receipts for Approvals, Declined Actions and Executed Actions in Agent Audit Records</title>
+      <author initials="K." surname="Gruszka" fullname="Konrad Gruszka">
+         <organization>b7n0de</organization>
+      </author>
+      <date month="December" day="4" year="2026" />
+      <abstract>
+	 <t>   The architecture for auditing agent delegation and interactions
+   proposed for the AUDIT effort names Interaction Records, Action
+   Records and Authorization Transition Records and leaves their
+   encoding open.  This document maps a pair of signed records, the
+   decision receipt and the outcome receipt, onto those record types for
+   three cases, a human approval, a declined action and an executed
+   action with its result.  It states what each record requires
+   independently of its encoding: exact bytes, a signature over them,
+   digest bindings, required members and a content root, with
+   verification steps that a third party can run offline.  It gives a
+   binding to the Dead Simple Signing Envelope (DSSE) and in-toto,
+   updating the receipt type identifiers used by existing receipts, and
+   a second binding to COSE_Sign1, in which a receipt is itself a Signed
+   Statement for a Transparency Service.  Each receipt is created when
+   the decision or the outcome occurs and is checked by an Auditor post
+   hoc, and a declined or refused action is a record of its own.  For
+   each case the document states what the receipt adds and what it does
+   not show, and it gives a verification procedure that runs offline.
+   It requires that an approval be honoured at most once, even after the
+   record of consumed approvals is rotated.  Test vectors for all three
+   cases, each with a counterexample, are included.  The document also
+   describes, informatively, how a receipt can be registered with a
+   Transparency Service under RFC 9943, the architecture of Supply Chain
+   Integrity, Transparency, and Trust (SCITT), and what a SCITT Receipt
+   then shows and does not show.  It defines no new predicate or
+   registry; the COSE_Sign1 binding names its two receipt types by new
+   identifiers.  How the issuer of a receipt enforces its decision is
+   out of scope.
+
+	 </t>
+      </abstract>
+   </front>
+   <seriesInfo name="Internet-Draft" value="draft-gruszka-audit-decision-receipts-14" />
+   
+</reference>
+
+<reference anchor="RFC9964">
+  <front>
+    <title>ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)</title>
+    <author fullname="M. Prorock" initials="M." surname="Prorock" />
+    <author fullname="O. Steele" initials="O." surname="Steele" />
+    <date month="May" year="2026" />
+  </front>
+  <seriesInfo name="RFC" value="9964" />
+  <seriesInfo name="DOI" value="10.17487/RFC9964" />
+</reference>
+
+<reference anchor="RFC7942">
+  <front>
+    <title>Improving Awareness of Running Code: The Implementation Status Section</title>
+    <author fullname="Y. Sheffer" initials="Y." surname="Sheffer" />
+    <author fullname="A. Farrel" initials="A." surname="Farrel" />
+    <date month="July" year="2016" />
+    <abstract>
+      <t>This document describes a simple process that allows authors of Internet-Drafts to record the status of known implementations by including an Implementation Status section. This will allow reviewers and working groups to assign due consideration to documents that have the benefit of running code, which may serve as evidence of valuable experimentation and feedback that have made the implemented protocols more mature.</t>
+      <t>This process is not mandatory. Authors of Internet-Drafts are encouraged to consider using the process for their documents, and working groups are invited to think about applying the process to all of their protocol specifications. This document obsoletes RFC 6982, advancing it to a Best Current Practice.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="BCP" value="205" />
+  <seriesInfo name="RFC" value="7942" />
+  <seriesInfo name="DOI" value="10.17487/RFC7942" />
+</reference>
+<reference anchor="RFC9864">
+  <front>
+    <title>Fully-Specified Algorithms for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)</title>
+    <author fullname="M.B. Jones" initials="M.B." surname="Jones" />
+    <author fullname="O. Steele" initials="O." surname="Steele" />
+    <date month="October" year="2025" />
+    <abstract>
+      <t>This specification refers to cryptographic algorithm identifiers that fully specify the cryptographic operations to be performed, including any curve, key derivation function (KDF), and hash functions, as being "fully specified". It refers to cryptographic algorithm identifiers that require additional information beyond the algorithm identifier to determine the cryptographic operations to be performed as being "polymorphic". This specification creates fully-specified algorithm identifiers for registered JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE) polymorphic algorithm identifiers, enabling applications to use only fully-specified algorithm identifiers. It deprecates those polymorphic algorithm identifiers.</t>
+      <t>This specification updates RFCs 7518, 8037, and 9053. It deprecates polymorphic algorithms defined by RFCs 8037 and 9053 and provides fully-specified replacements for them. It adds to the instructions to designated experts in RFCs 7518 and 9053.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="RFC" value="9864" />
+  <seriesInfo name="DOI" value="10.17487/RFC9864" />
+</reference>
+
+<reference anchor="INTEROP" target="https://github.com/Laurent-Lemonnier/dps-scitt-decision-layer">
+  <front>
+    <title>dps-scitt-decision-layer: worked examples, interop cases and independent verifiers (this document's working repository)</title>
+    <author fullname="Laurent Lemonnier" initials="L." surname="Lemonnier">
+      <organization />
+    </author>
+    <date month="October" year="2026" />
+  </front>
+</reference>
+
+
+<reference anchor="RFC9162">
+  <front>
+    <title>Certificate Transparency Version 2.0</title>
+    <author fullname="B. Laurie" initials="B." surname="Laurie" />
+    <author fullname="E. Messeri" initials="E." surname="Messeri" />
+    <author fullname="R. Stradling" initials="R." surname="Stradling" />
+    <date month="December" year="2021" />
+    <abstract>
+      <t>This document describes version 2.0 of the Certificate Transparency (CT) protocol for publicly logging the existence of Transport Layer Security (TLS) server certificates as they are issued or observed, in a manner that allows anyone to audit certification authority (CA) activity and notice the issuance of suspect certificates as well as to audit the certificate logs themselves. The intent is that eventually clients would refuse to honor certificates that do not appear in a log, effectively forcing CAs to add all issued certificates to the logs.</t>
+      <t>This document obsoletes RFC 6962. It also specifies a new TLS extension that is used to send various CT log artifacts.</t>
+      <t>Logs are network services that implement the protocol operations for submissions and queries that are defined in this document.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="RFC" value="9162" />
+  <seriesInfo name="DOI" value="10.17487/RFC9162" />
+</reference>
+<reference anchor="RFC8792">
+  <front>
+    <title>Handling Long Lines in Content of Internet-Drafts and RFCs</title>
+    <author fullname="K. Watsen" initials="K." surname="Watsen" />
+    <author fullname="E. Auerswald" initials="E." surname="Auerswald" />
+    <author fullname="A. Farrel" initials="A." surname="Farrel" />
+    <author fullname="Q. Wu" initials="Q." surname="Wu" />
+    <date month="June" year="2020" />
+    <abstract>
+      <t>This document defines two strategies for handling long lines in width-bounded text content. One strategy, called the "single backslash" strategy, is based on the historical use of a single backslash ('\') character to indicate where line-folding has occurred, with the continuation occurring with the first character that is not a space character (' ') on the next line. The second strategy, called the "double backslash" strategy, extends the first strategy by adding a second backslash character to identify where the continuation begins and is thereby able to handle cases not supported by the first strategy. Both strategies use a self-describing header enabling automated reconstitution of the original content.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="RFC" value="8792" />
+  <seriesInfo name="DOI" value="10.17487/RFC8792" />
+</reference>
+<reference anchor="RFC9597">
+  <front>
+    <title>CBOR Web Token (CWT) Claims in COSE Headers</title>
+    <author fullname="T. Looker" initials="T." surname="Looker" />
+    <author fullname="M.B. Jones" initials="M.B." surname="Jones" />
+    <date month="June" year="2024" />
+    <abstract>
+      <t>This document describes how to include CBOR Web Token (CWT) claims in the header parameters of any CBOR Object Signing and Encryption (COSE) structure. This functionality helps to facilitate applications that wish to make use of CWT claims in encrypted COSE structures and/or COSE structures featuring detached signatures, while having some of those claims be available before decryption and/or without inspecting the detached payload. Another use case is using CWT claims with payloads that are not CWT Claims Sets, including payloads that are not CBOR at all.</t>
+    </abstract>
+  </front>
+  <seriesInfo name="RFC" value="9597" />
+  <seriesInfo name="DOI" value="10.17487/RFC9597" />
+</reference>
+
+<reference anchor="SINGH-DECISION-PROVENANCE" target="https://doi.org/10.1109/ACCESS.2018.2887201">
+  <front>
+    <title>Decision Provenance: Harnessing Data Flow for Accountable Systems</title>
+    <author fullname="Jatinder Singh" initials="J." surname="Singh" />
+    <author fullname="Jennifer Cobbe" initials="J." surname="Cobbe" />
+    <author fullname="Chris Norval" initials="C." surname="Norval" />
+    <date year="2019" />
+  </front>
+  <seriesInfo name="IEEE Access" value="vol. 7, pp. 6562-6574" />
+  <seriesInfo name="DOI" value="10.1109/ACCESS.2018.2887201" />
+</reference>
+<reference anchor="COBBE-REVIEWABLE-ADM" target="https://doi.org/10.1145/3442188.3445921">
+  <front>
+    <title>Reviewable Automated Decision-Making: A Framework for Accountable Algorithmic Systems</title>
+    <author fullname="Jennifer Cobbe" initials="J." surname="Cobbe" />
+    <author fullname="Michelle Seng Ah Lee" initials="M. S. A." surname="Lee" />
+    <author fullname="Jatinder Singh" initials="J." surname="Singh" />
+    <date month="March" year="2021" />
+  </front>
+  <seriesInfo name="ACM FAccT '21" value="pp. 598-609" />
+  <seriesInfo name="DOI" value="10.1145/3442188.3445921" />
+</reference>
+<reference anchor="SLSA" target="https://slsa.dev/spec/">
+  <front>
+    <title>SLSA: Supply-chain Levels for Software Artifacts, provenance predicate</title>
+    <author>
+      <organization />
+    </author>
+    <date year="n.d." />
+  </front>
+</reference>
+<reference anchor="IN-TOTO" target="https://github.com/in-toto/attestation">
+  <front>
+    <title>in-toto Attestation Framework</title>
+    <author>
+      <organization />
+    </author>
+    <date year="n.d." />
+  </front>
+</reference>
+<reference anchor="SPDX" target="https://spdx.dev/specifications/">
+  <front>
+    <title>SPDX Specification</title>
+    <author>
+      <organization />
+    </author>
+    <date year="n.d." />
+  </front>
+</reference>
+
+
+    </references>
+
+</references>
+
+
+
+
+<section anchor="changes-since-03" numbered="false"><name>Changes since -03</name>
+
+<t>Condenses the applicability statement and keeps earlier comparisons and test histories in the prior revisions and companion material. Adds the independently replayed PRIA cases, the fixed-manifest TMIF example and the halt/resume evidence views. Summarizes the laboratory signature and time-anchor experiment.</t></section>
+<section anchor="acknowledgments" numbered="false"><name>Acknowledgments</name>
+
+<t>Yohay Etsion, author and Founding Steward of the Decision Provenance Standard, for reviewing the extension proposals and helping define the scope of standing approvals. Steven Mih, for reading the demonstration and the two declarations and sending the corrections the -01 carries; Tora Toraman, for the correction on what the receipt profile commits to, and for stating the receipt's digest and signature constructions; Anya Chueayen, for the exchange on the approval record of section 8 of the Seal draft. Brennan Zambo, for confirming the readings of the AER-1 conformance kit and asking for the composed example. Sankalp Gilda, for the answers on the audit record's corpus that let its anchors be validated offline; Iman Schrock, for reading the WHO table against the composition draft's -02 candidate and the two corrections that followed; Andrii Sparysh, for stating the bridge task and its boundary; Ivan Nestorov, whose draft's adjudication shape the checkpoint case borrows, and whose own words for what it does not show the case keeps; Tolulope Adebayo, for reading the -00 against Invariant 3 and stating what a reference by instrument hash carries and what it does not. The authors of the capsule, payload binding, AI agent execution and action receipt drafts, whose care in stating what their records do not prove made the junction clear.</t>
+
+<t>For the work the -02 reports: Darren Wright, whose reference checker replays the composed case, and whose run found a failing case whose published files did not hold the altered bytes; Xavier Goshi, for the constructions his profile uses; Shameer Thaha, for the correction on what a confirmation establishes; Mikhail Sergeev, for an outside reading of the registered statements and for the stale log his run found.</t>
+
+</section>
+<section anchor="appendix-the-worked-examples" numbered="false"><name>Appendix: the worked examples</name>
+
+<t>The files are kept with this document's source (https://github.com/Laurent-Lemonnier/dps-scitt-decision-layer, examples/release-decision/ and demo/); the digests below let a reader check them.</t>
+
+<t><list style="symbols">
+  <t>Decision record DR-2026-0412 (record schema of the reference files 5.2.0, state closed): "Ship claims-intake 2.3.1 to production on 2026-10-23", three options considered, the first chosen; affirmed by the release manager on 2026-10-23T14:20:00Z. seal_hash: <spanx style="verb">34ba302a668e9200017a1083a92e88773dab1ca620faeaac8cd8bb7747596ba5</spanx>.</t>
+  <t>Action-binding attachment (0.3.0, unsigned in this example): seven stages, proposal by the release assistant, review and approval by the release manager under the release charter, without signature in this example, request, re-check, attempt, observed result; one specification, digest <spanx style="verb">19ade2a46319ac6622333cd6731ac400ed11daa7d6955b5daa5864da91c2b711</spanx>, carried in full, naming build 2.3.1+git.5d1c9f0, the artifact digest, the SBOM digest, migration 0042 and the rollback. Attachment digest: <spanx style="verb">5086c7674db770c6d01592ba697722a2fb468c16d1d5ab9226a7b5217c4bc1a8</spanx>.</t>
+  <t>The action binding reference check on the attachment with the record: specification digests, record statements, action binding, stage order, authorisation re-check, observed results and rationale provenance verified; execution state attempted, result succeeded; issuer signature and time not checked, as the attachment is unsigned.</t>
+  <t>A capsule (format 4, action_type decide, disposition accept by a human, effect confirmed) citing both by typed digest references in references[] with citation_purpose ran_under and acted_on: capsule_id <spanx style="verb">76481fc3bf5016ae51d7be821557f4bd7e40a0c0898ac7d8a6f425fbc135ab9d</spanx> (the -00 quoted <spanx style="verb">8ffac39f...</spanx>, before the effect's response digest was made the JSON digest of the observed response, as the capsule profile requires, and the effect type given a producer prefix); the capsule library (0.12.0) parses it strictly and its Class 1 verification passes with two informational findings (an effect type and a domain outside the seeded values); a verifier of the Standard resolves both references to the documents it holds.</t>
+</list></t>
+
+<t>The two references as the capsule carries them, wrapped as <xref target="RFC8792" /> describes:</t>
+
+<figure><artwork>
+NOTE: '\' line wrapping per RFC 8792
+
+[
+ {
+  "type": "org.decisionprovenancestandard.decision_record",
+  "digest_alg": "SHA-256",
+  "digest": "34ba302a668e9200017a1083a92e88773dab1ca620faeaac8cd8\
+bb7747596ba5",
+  "citation_purpose": "ran_under"
+ },
+ {
+  "type": "org.decisionprovenancestandard.action_binding_attachment",
+  "digest_alg": "SHA-256",
+  "digest": "5086c7674db770c6d01592ba697722a2fb468c16d1d5ab9226a7\
+b5217c4bc1a8",
+  "citation_purpose": "acted_on"
+ }
+]
+</artwork></figure>
+
+</section>
+
+
+  </back>
+
+
+
+</rfc>

@@ -1,0 +1,140 @@
+[
+  {
+    "id": "first-view",
+    "input": {
+      "limit": 1,
+      "complete": false,
+      "observations": [
+        {
+          "observer": "X",
+          "occurrence": "U1",
+          "request": "R",
+          "status": "accepted"
+        }
+      ]
+    },
+    "expected": {
+      "distinct_accepted": 1,
+      "outcome": "undetermined"
+    }
+  },
+  {
+    "id": "second-view",
+    "input": {
+      "limit": 1,
+      "complete": false,
+      "observations": [
+        {
+          "observer": "Y",
+          "occurrence": "U2",
+          "request": "R",
+          "status": "accepted"
+        }
+      ]
+    },
+    "expected": {
+      "distinct_accepted": 1,
+      "outcome": "undetermined"
+    }
+  },
+  {
+    "id": "joined",
+    "input": {
+      "limit": 1,
+      "complete": false,
+      "observations": [
+        {
+          "observer": "X",
+          "occurrence": "U1",
+          "request": "R",
+          "status": "accepted"
+        },
+        {
+          "observer": "Y",
+          "occurrence": "U2",
+          "request": "R",
+          "status": "accepted"
+        }
+      ]
+    },
+    "expected": {
+      "distinct_accepted": 2,
+      "outcome": "exceeded"
+    }
+  },
+  {
+    "id": "two-witnesses",
+    "input": {
+      "limit": 1,
+      "complete": true,
+      "observations": [
+        {
+          "observer": "X",
+          "occurrence": "U1",
+          "request": "R",
+          "status": "accepted"
+        },
+        {
+          "observer": "Y",
+          "occurrence": "U1",
+          "request": "R",
+          "status": "accepted"
+        }
+      ]
+    },
+    "expected": {
+      "distinct_accepted": 1,
+      "outcome": "within limit"
+    }
+  },
+  {
+    "id": "refused",
+    "input": {
+      "limit": 1,
+      "complete": true,
+      "observations": [
+        {
+          "observer": "X",
+          "occurrence": "U1",
+          "request": "R",
+          "status": "accepted"
+        },
+        {
+          "observer": "Y",
+          "occurrence": "U2",
+          "request": "R",
+          "status": "refused"
+        }
+      ]
+    },
+    "expected": {
+      "distinct_accepted": 1,
+      "outcome": "within limit"
+    }
+  },
+  {
+    "id": "collision",
+    "input": {
+      "limit": 1,
+      "complete": true,
+      "observations": [
+        {
+          "observer": "X",
+          "occurrence": "U1",
+          "request": "R",
+          "status": "accepted"
+        },
+        {
+          "observer": "Y",
+          "occurrence": "U1",
+          "request": "S",
+          "status": "accepted"
+        }
+      ]
+    },
+    "expected": {
+      "distinct_accepted": null,
+      "outcome": "conflicting identity"
+    }
+  }
+]

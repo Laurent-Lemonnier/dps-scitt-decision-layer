@@ -6,7 +6,7 @@ texts and existing code, nothing changed in any of them:
   WHO   the Decision Provenance Standard, action binding 0.3.0 + signatures 0.2.0: one specification, the plan (its
         steps and their hash), shown, approved and signed once, with one request, one recheck, one attempt and one
         observed result for the plan as a whole;
-  WHAT  Agent Action Capsule format 4 (draft-mih-scitt-agent-action-capsule, library 0.15.0 since 7 November 2026, 0.12.0 before): one capsule per step,
+  WHAT  Agent Action Capsule format 4 (draft-mih-scitt-agent-action-capsule, library 0.16.0 since 9 November 2026, 0.15.0 from 7 November, 0.12.0 before): one capsule per step,
         citing the decision record, each chained to the step before it (chain.relation follows);
   the mother: a run manifest beside them (a provisional shape of this repository, net.isoluce.plan_run, not of either
         text), which names the approved specification and lists, for each step of the plan, the capsule that executed
@@ -35,7 +35,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = pathlib.Path(os.environ.get("DPS_STANDARD") or (HERE / "dps-standard" if (HERE / "dps-standard").exists()
-                                                       else "/root/claude-ops/dps/wt-007f8c9"))
+                                                       else HERE.parent / "aqta/approval-record/dps-standard"))
 AQTA = HERE.parent / "aqta" / "aqta_verify_independent.py"
 _candidates = [HERE.parents[1] / "examples/release-decision/decision-record.json",
                HERE.parents[2] / "exemple-release/decision-record.json"]

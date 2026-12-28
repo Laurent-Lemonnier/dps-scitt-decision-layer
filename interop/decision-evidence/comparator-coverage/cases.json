@@ -1,0 +1,86 @@
+[
+  {
+    "id": "full-profile-narrows",
+    "input": {
+      "comparator_profile": "actions-and-max-items",
+      "parent": {"actions": ["read", "list"], "max_items": 10},
+      "child": {"actions": ["read"], "max_items": 5}
+    },
+    "expected": {
+      "published_comparison": "narrower",
+      "field_comparisons": {"actions": "narrower", "max_items": "narrower"},
+      "uncovered_issuer_fields": [],
+      "full_attenuation": "established"
+    }
+  },
+  {
+    "id": "published-actions-narrow-uncovered-limit-expands",
+    "input": {
+      "comparator_profile": "actions-only",
+      "parent": {"actions": ["read", "list"], "max_items": 10},
+      "child": {"actions": ["read"], "max_items": 20}
+    },
+    "expected": {
+      "published_comparison": "narrower",
+      "field_comparisons": {"actions": "narrower"},
+      "uncovered_issuer_fields": ["max_items"],
+      "full_attenuation": "unknown"
+    }
+  },
+  {
+    "id": "published-actions-narrow-uncovered-limit-is-equal",
+    "input": {
+      "comparator_profile": "actions-only",
+      "parent": {"actions": ["read", "list"], "max_items": 10},
+      "child": {"actions": ["read"], "max_items": 10}
+    },
+    "expected": {
+      "published_comparison": "narrower",
+      "field_comparisons": {"actions": "narrower"},
+      "uncovered_issuer_fields": ["max_items"],
+      "full_attenuation": "unknown"
+    }
+  },
+  {
+    "id": "published-limit-absent",
+    "input": {
+      "comparator_profile": "actions-and-max-items",
+      "parent": {"actions": ["read", "list"], "max_items": 10},
+      "child": {"actions": ["read"]}
+    },
+    "expected": {
+      "published_comparison": "unknown",
+      "field_comparisons": {"actions": "narrower", "max_items": "unknown"},
+      "uncovered_issuer_fields": [],
+      "full_attenuation": "unknown"
+    }
+  },
+  {
+    "id": "published-actions-expand",
+    "input": {
+      "comparator_profile": "actions-only",
+      "parent": {"actions": ["read"], "max_items": 10},
+      "child": {"actions": ["read", "list"], "max_items": 10}
+    },
+    "expected": {
+      "published_comparison": "broader_or_incomparable",
+      "field_comparisons": {"actions": "broader_or_incomparable"},
+      "uncovered_issuer_fields": ["max_items"],
+      "full_attenuation": "refuted"
+    }
+  },
+  {
+    "id": "expanded-limit-is-published",
+    "input": {
+      "comparator_profile": "actions-and-max-items",
+      "parent": {"actions": ["read", "list"], "max_items": 10},
+      "child": {"actions": ["read"], "max_items": 20}
+    },
+    "expected": {
+      "published_comparison": "broader_or_incomparable",
+      "field_comparisons": {"actions": "narrower", "max_items": "broader_or_incomparable"},
+      "uncovered_issuer_fields": [],
+      "full_attenuation": "refuted"
+    }
+  }
+]

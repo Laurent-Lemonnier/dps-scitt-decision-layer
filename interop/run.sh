@@ -42,14 +42,14 @@ DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 aqta/approval-reco
 echo "# action record valid under the Seal text; DPS action binding and person approval verified; 10 Section 8.2 checks true; 8 failing cases (N1-N7) fail where they should; N7b (authority_ref relabelled) verifies by design"
 
 echo "== One agent pass, three layers (agent-pass): DPS standing and exact approvals, Seal ACTION-v1, Agent Action Capsule"
-python3 -m pip install --quiet "agent-action-capsule==0.15.0"
+python3 -m pip install --quiet "agent-action-capsule==0.16.0"
 DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 agent-pass/build.py > agent-pass/out/build-ci.log || { echo "agent pass: not all verified"; tail -30 agent-pass/out/build-ci.log; exit 1; }
 DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 agent-pass/negatives.py > agent-pass/out/negatives-ci.log || { echo "agent pass: a failing case was not caught where expected"; cat agent-pass/out/negatives-ci.log; exit 1; }
 echo "# 40 Seal records valid; 8 DPS dimensions and 13 person signatures verified; 41 capsules verified; 7 joins true; 10 failing cases caught where expected"
 
-echo "== Agent Action Capsule interop cases (aac): the capsule library 0.15.0 and the Standard's reference checks, both sides and the join, cases 01 to 05 and 14 to 16"
+echo "== Agent Action Capsule interop cases (aac): the capsule library 0.16.0 and the Standard's reference checks, both sides and the join, cases 01 to 05 and 14 to 16"
 # cases 06 to 08 (the live Transparency Service, the COSE forms under scitt-cose, the NOA receipt) have their own scripts and are not replayed here
-python3 -m pip install --quiet jsonschema referencing "agent-action-capsule==0.15.0"
+python3 -m pip install --quiet jsonschema referencing "agent-action-capsule==0.16.0"
 DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 aac/check_case.py aac/cases/0[1-5]-* aac/cases/1[4-6]-* > aac/check-ci.log || { echo "aac: a case did not report what its expected.json says"; cat aac/check-ci.log; exit 1; }
 git diff --exit-code --quiet -- aac/cases/*/result.json || { echo "aac: a result.json differs from the committed one"; git --no-pager diff -- aac/cases/*/result.json; exit 1; }
 echo "# 8 cases as expected: 01 verified on both sides and the join; 02 and 05 reference unresolved, Standard not consulted; 03 approval absent; 04 resolution is not validity; 14 join failed; 15 and 16 required reference missing, never verified (Ivan Nestorov's review of 6 November 2026); result.json byte-identical to the committed ones"
@@ -149,6 +149,14 @@ DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" AER1_KIT="$PWD/aer1/zambo/
 DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" AER1_KIT="$PWD/aer1/zambo/base" python3 aer1-decision/negatives.py > aer1-decision/out/negatives-ci.log || { echo "aer1-decision: a failing case was not caught where expected"; cat aer1-decision/out/negatives-ci.log; exit 1; }
 echo "# receipt verified (independent and kit), DPS attachment, seal and approval verified, 5 joins true; 10 failing cases as expected; 4 metadata probes failed by the independent verifier and by the kit runner at this pin"
 
+echo "== A real AER-1 receipt (zambo.dev, 10 November 2026) and a decision record, composed (aer1-live), at the author's request; no kit code, nothing fetched"
+mkdir -p aer1-live/out
+(cd aer1-live && sha256sum -c --quiet <(echo "9e6aff78d4d0f64685d069988f2bccdbcc6f771b76cf33aeb86292b88c0aa8d6  receipt.json")) || { echo "aer1-live: receipt.json is not the bytes as served"; exit 1; }
+DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 aer1-live/build.py > aer1-live/out/build-ci.log || { echo "aer1-live: not as expected"; tail -30 aer1-live/out/build-ci.log; exit 1; }
+DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 aer1-live/negatives.py > aer1-live/out/negatives-ci.log || { echo "aer1-live: a failing case was not caught where expected"; cat aer1-live/out/negatives-ci.log; exit 1; }
+git diff --exit-code --quiet -- aer1-live/out/summary.json aer1-live/out/receipt-verification.json || { echo "aer1-live: the results differ from the committed ones"; git --no-pager diff -- aer1-live/out/summary.json aer1-live/out/receipt-verification.json; exit 1; }
+echo "# real receipt: output_hash and metadata_hash verify, input_hash not confirmed, verifier as is: rejected (verification_status commitment_matches, the v1 API value); (a) after the fact: cited and named, no link back, approval after the effect; (b) synthetic: all joins; 12 cases as expected"
+
 echo "== Case 15: an AgentInteractionRecord citing a decision record by typed digest (air): draft-emirdag-scitt-ai-agent-execution-01 Sections 5.6-5.8, 6.1, 10.1"
 (cd air/vectors && sha256sum -c --quiet SHA256SUMS) || { echo "air: the pinned copy of the EES v0.2 air.schema.json changed"; exit 1; }
 mkdir -p air/out
@@ -172,7 +180,16 @@ echo "== Case 18: one chain (one-chain): Thaha confirm/allow -> DPS approval and
 mkdir -p one-chain/out
 DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 one-chain/build.py > one-chain/out/build-ci.log || { echo "one-chain: not all verified"; tail -30 one-chain/out/build-ci.log; exit 1; }
 DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 one-chain/negatives.py > one-chain/out/negatives-ci.log || { echo "one-chain: a failing case was not caught where expected"; cat one-chain/out/negatives-ci.log; exit 1; }
-echo "# positive chain: CHECKS_PERFORMED, A1/A2 verified on every dimension, verdict released, packet VERIFIED, 12 joins true (+ case 17's 7); stated negative (150 executed for 120 approved): J1 false, action_binding failed, verdict not_as_approved released, packet BREACH:amount_minor VERIFIED, 12 joins true; 21 failing cases caught where expected (one approval used twice: the Standard's request_limit first; money moved with nothing recorded: only the packet, NOTHING_RECORDED); the Goshi/Farley link follows the constructions its author gave on 8 November 2026 (21 failing cases since then: four more, one per construction)"
+python3 one-chain/appendix_a_02.py > /tmp/one-chain-appendix-a-02.log || { echo "one-chain: the vector of draft-xg-payment-dispute-profile-02 Appendix A did not check from the text"; tail -20 /tmp/one-chain-appendix-a-02.log; exit 1; }
+git diff --exit-code --quiet -- one-chain/out/negatives-ci.log || { echo "one-chain: the committed negatives-ci.log differs from this run (stale log, found by Mikhail Sergeev's outside run of 14 November 2026)"; git --no-pager diff --stat -- one-chain/out/negatives-ci.log; exit 1; }
+python3 one-chain/goshi-02-letter/build.py > /tmp/one-chain-goshi-02-letter.log || { echo "one-chain/goshi-02-letter: the packet built to the letter of -02 is not verified by the three checks"; tail -30 /tmp/one-chain-goshi-02-letter.log; exit 1; }
+python3 one-chain/goshi-02-letter/negatives.py > /tmp/one-chain-goshi-02-letter-negatives.log || { echo "one-chain/goshi-02-letter: a failing case was not caught exactly where expected"; cat /tmp/one-chain-goshi-02-letter-negatives.log; exit 1; }
+python3 one-chain/goshi-02-letter/check_registration.py > /tmp/one-chain-goshi-02-letter-registration.log || { echo "one-chain/goshi-02-letter: a receipt of ts.isoluce.net did not verify offline, or an altered one was accepted"; tail -40 /tmp/one-chain-goshi-02-letter-registration.log; exit 1; }
+git diff --exit-code --quiet -- one-chain/goshi-02-letter/ || { echo "one-chain/goshi-02-letter: the committed outputs differ from this run"; git --no-pager diff --stat -- one-chain/goshi-02-letter/; exit 1; }
+echo "# goshi-02-letter: a second packet for the same refund, built to the letter of draft-xg-payment-dispute-profile-02 as we read it (eleven receipt members, manifest naming -02, the Signed Statement of Section 6): VERIFIED by goshi_from_text.py unchanged, by the letter check and by the statement check; 14 failing cases caught exactly where expected; the two receipts of ts.isoluce.net (leaves 53 and 54) verified offline, three altered copies refused"
+python3 one-chain/registration/second-log/verify_witness.py > /tmp/second-log-ci.log || { echo "one-chain second log: a receipt of the second Transparency Service did not verify"; tail -5 /tmp/second-log-ci.log; exit 1; }
+echo "# second log: the four Signed Statements as registered on witness.agentactioncapsule.org on 14 November 2026; its four receipts re-checked here (entry, leaf, inclusion proof, signature under the published key, two negative controls each)"
+echo "# positive chain: CHECKS_PERFORMED, A1/A2 verified on every dimension, verdict released, packet VERIFIED, 12 joins true (+ case 17's 7); stated negative (150 executed for 120 approved): J1 false, action_binding failed, verdict not_as_approved released, packet BREACH:amount_minor VERIFIED, 12 joins true; 22 failing cases caught where expected (one approval used twice: the Standard's request_limit first; money moved with nothing recorded: only the packet, NOTHING_RECORDED); the Goshi/Farley link follows the constructions its author gave on 8 November 2026 (four cases, one per construction); since 11 November 2026 N13's directory holds the altered A2 the checker held, and N22 is an A2 whose issuer seal is broken (the verdict held on the checker's format rules), both after Darren Wright's run of 10 November"
 
 echo "== Case 18, independent time bound (one-chain/anchoring): five OpenTimestamps proofs of 2026-11-06T17:34:21Z over the chain's exact bytes, re-checked offline against the pinned header set by the Standard's anchoring 0.2.0 reference check and by umarise/verify_anchor.py (route 2); no calendar, explorer or node is contacted"
 (cd one-chain/anchoring/subjects && sha256sum -c --quiet SHA256SUMS) || { echo "one-chain anchoring: the anchored subjects changed"; exit 1; }
@@ -197,8 +214,65 @@ echo "== draft-gilda-audit-agent-audit-record-03, corpus vectors-agent-audit-rec
 CORPUS=$(python3 -c "import agent_evidence_vectors,os;print(os.path.join(os.path.dirname(agent_evidence_vectors.__file__),'corpora','vectors-agent-audit-record'))")
 python3 gilda/gilda_verify_independent.py --corpus "$CORPUS" --report gilda/judge-ci.json | tail -1
 
-echo "== approval-binding/v1 (the same package's vectors-approval-binding contract), verifier written from the corpus README's checks (eleven at 0.31.0, sixteen at 0.35.0: 23/23 here, 36/36 and 37/37 on 0.35.0 and PR #472 in gilda/run-approval-binding-20261107.txt)"
+echo "== approval-binding/v1 (the same package's vectors-approval-binding contract)"
 AB_CORPUS=$(python3 -c "import agent_evidence_vectors,os;print(os.path.join(os.path.dirname(agent_evidence_vectors.__file__),'corpora','vectors-approval-binding'))")
 python3 gilda/approval_binding_verify_independent.py --corpus "$AB_CORPUS" --report gilda/judge-approval-binding-ci.json | tail -1
 # Local candidate addition (2026-10-30): source-to-record aggregation controls.
 GILDA_CORPUS="$CORPUS" python3 -m unittest discover -s gilda -p 'test_gilda_aggregation.py' -v
+
+echo "== draft-izmaylov-agent-permission-receipts-02 (Provared, 31 October 2026): verifier written from the text alone (izmaylov/verify_from_text.py), vectors of provared/provared at tag v0.6.0 and at main 24cac84; none of his code is read or run"
+python3 -m pip install --quiet "cryptography>=42" "pqcrypto>=1.0"
+izmaylov_vectors() {   # $1 = v0.6.0 | main: fetch the pinned commit as a tarball, keep test-vectors/ only, check the digests
+  local label=$1 here=$PWD commit dir
+  commit=$(cut -d' ' -f1 izmaylov/vectors/PINNED_COMMIT.$label)
+  dir=izmaylov/vectors/cache/$label
+  if [ ! -f "$dir/.verified" ]; then
+    rm -rf "$dir"; mkdir -p "$dir"
+    curl -fsSL "https://codeload.github.com/provared/provared/tar.gz/$commit" | tar -xz -C "$dir" --strip-components=2 --wildcards '*/test-vectors/*'
+    (cd "$dir" && sha256sum -c --quiet "$here/izmaylov/vectors/SHA256SUMS.$label") || { echo "izmaylov: the vectors differ from the pinned digests ($label)"; exit 1; }
+    touch "$dir/.verified"
+  fi
+}
+(cd izmaylov/draft && sha256sum -c --quiet SHA256SUMS) || { echo "izmaylov: the pinned draft text changed"; exit 1; }
+for L in v0.6.0 main; do
+  izmaylov_vectors "$L"
+  echo "# vectors at $L ($(cut -c1-12 izmaylov/vectors/PINNED_COMMIT.$L))"
+  python3 izmaylov/run_vectors.py --vectors "izmaylov/vectors/cache/$L" --report "izmaylov/judge-ci-$L.json" --check "izmaylov/judge-$L.json" | tail -4
+done
+python3 izmaylov/mutation_tests.py --vectors izmaylov/vectors/cache/v0.6.0 | tail -1
+
+echo "== case 19: the approved plan of case 13b as RFC 9396 authorization_details, referenced by digest (rar/)"
+(cd rar && python3 build.py && python3 negatives.py | tail -1 && python3 token_cases.py | tail -1 && python3 evidence_cases.py | tail -1)
+
+echo "== draft-mih-sokolov-cose-deterministic-encodings-00 (cose-deterministic/): a checker from the text, replaying our original 16 vectors"
+(cd cose-deterministic && python3 run_tests.py | tail -1 && git diff --exit-code --quiet -- results.json results.md vectors) || { echo "cose-deterministic: a check failed or the committed results differ"; exit 1; }
+
+echo "== A decision record and an OMP record, composed (omp-authority/): draft-veridom-omp-core-00 read from the text, our own vectors (the authors had published none on 13 November 2026)"
+DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 omp-authority/build.py > /tmp/omp-authority-build-ci.log || { echo "omp-authority: not as expected"; tail -30 /tmp/omp-authority-build-ci.log; exit 1; }
+DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 omp-authority/negatives.py > /tmp/omp-authority-negatives-ci.log || { echo "omp-authority: a failing case was not caught where expected"; tail -40 /tmp/omp-authority-negatives-ci.log; exit 1; }
+tail -1 /tmp/omp-authority-negatives-ci.log
+git diff --exit-code --quiet -- omp-authority/out || { echo "omp-authority: the results differ from the committed ones"; git --no-pager diff --stat -- omp-authority/out; exit 1; }
+
+echo "== cose-deterministic/authors-vectors/: the checker on the authors' pinned vectors, and the proposed additions"
+AUTHORS_VECTORS=/tmp/cose-authors-vectors.json
+curl -fsSL -o "$AUTHORS_VECTORS" https://raw.githubusercontent.com/action-state-group/cose-deterministic-encodings/b892e0d23c68422ab58bd0f2edd1a6114158a718/vectors/vectors.json
+(cd cose-deterministic/authors-vectors && python3 run_authors_vectors.py "$AUTHORS_VECTORS" | head -2 && git diff --exit-code --quiet -- results.json results.md) || { echo "authors-vectors: the pinned file is not the one read, an outcome differs, or the committed results differ"; exit 1; }
+(cd cose-deterministic/authors-vectors && python3 run_proposed_additions.py | tail -3) || { echo "authors-vectors: a proposed addition does not give the recorded answer"; exit 1; }
+
+echo "== registration-vectors/: the fifteen Signed Statements regenerate to the committed bytes (nothing is posted anywhere)"
+(cd registration-vectors && python3 make_vectors.py && git diff --exit-code --quiet -- vectors) || { echo "registration-vectors: the regenerated vectors differ from the committed ones"; git --no-pager diff --stat -- registration-vectors/vectors; exit 1; }
+echo "== registration-vectors/: the policy code of service/scitt/ gives the committed table (called in memory, four settings)"
+(cd registration-vectors && python3 run_policy.py && git diff --exit-code --quiet -- results-ts-isoluce-net.json results-ts-isoluce-net.md) || { echo "registration-vectors: the policy code does not give the committed results"; git --no-pager diff --stat -- registration-vectors; exit 1; }
+
+echo "== mmr-profile/: what an MMR receipt binds (draft-bryce-cose-receipts-mmr-profile-03), from the text, synthetic log"
+MMR_TEXT=/tmp/mmr-profile-03.txt
+curl -fsSL -o "$MMR_TEXT" https://www.ietf.org/archive/id/draft-bryce-cose-receipts-mmr-profile-03.txt
+(cd mmr-profile && python3 mmr_test.py "$MMR_TEXT" | tail -1 && python3 mmr_consistency.py | tail -1 && git diff --exit-code --quiet -- results.json consistency-results.json) || { echo "mmr-profile: the text is not the one read, an expectation fails, or the committed results differ"; exit 1; }
+
+echo "== cose-deterministic/from-text-01/: the -01 text on the authors' vectors (main 0621eca4), encoder rejecting or canonicalizing non-trivial NaNs"
+V01=/tmp/cose-authors-vectors-01.json
+curl -fsSL -o "$V01" https://raw.githubusercontent.com/action-state-group/cose-deterministic-encodings/0621eca4dd59002a92e3eb4781ad1371aaa53bb5/vectors/vectors.json
+(cd cose-deterministic/from-text-01 && python3 run_01_vectors.py "$V01" | sed -n 2,4p && git diff --exit-code --quiet -- results.json results.md) || { echo "from-text-01: the pinned file is not the one read, an outcome differs, or the committed results differ"; exit 1; }
+
+echo "== receipt-size/: a receipt of ts.isoluce.net that signs its tree size and leaf index, and one that does not (offline, 8,255 edited copies each)"
+(cd receipt-size && python3 check.py | tail -2 && git diff --exit-code --quiet -- results.json) || { echo "receipt-size: an expectation fails or the committed results differ"; exit 1; }

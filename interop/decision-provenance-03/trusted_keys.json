@@ -1,0 +1,10 @@
+{
+ "keys": [
+  {
+   "key_id": "f99df42a7b8b6d22",
+   "public_key": "5SfwAX1uqwMtxD0t+77kDE7c/Dk+unXMIObqdY/Z2Ys=",
+   "label": "issuer key of signed.json"
+  }
+ ],
+ "note": "trusted issuer keys for these vectors; keys in the envelope are not trusted by themselves (draft Section 12)"
+}
