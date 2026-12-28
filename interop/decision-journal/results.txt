@@ -1,0 +1,8 @@
+Approval and capsules: A+B covered, A+A duplicate, A alone incomplete
+Three issuer signatures and three log receipts verified; operation bound to row A
+Journal: intact
+Journal: missing tail
+Journal: end not established
+Single-journal opening: aggregate head not established; operation still verified
+Definition: label-only change preserves binding; same label with changed target fails
+Recovery model: A then B preserves both choices; alternative loses withdraw
