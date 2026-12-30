@@ -174,7 +174,7 @@ echo "== Case 17: the proof behind confirm (agent-execution-evidence): draft-tha
 mkdir -p agent-execution-evidence/out
 DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 agent-execution-evidence/build.py > agent-execution-evidence/out/build-ci.log || { echo "agent-execution-evidence: not all verified"; tail -30 agent-execution-evidence/out/build-ci.log; exit 1; }
 DPS_STANDARD="$PWD/aqta/approval-record/dps-standard" python3 agent-execution-evidence/negatives.py > agent-execution-evidence/out/negatives-ci.log || { echo "agent-execution-evidence: a failing case was not caught where expected"; cat agent-execution-evidence/out/negatives-ci.log; exit 1; }
-echo "# 9 Appendix A digests reproduced from the text; Bundle of 6 receipts and 6 Signed Statements: CHECKS_PERFORMED (never PASS: steps 1, 4, 5, 7, 11-17 not performed); DPS A1, A2, seal and approval verified; route 1 bound, route 2 (proposal) bound; 7 joins true; 12 failing cases caught where expected"
+echo "# 9 Appendix A digests reproduced from the text; Bundle of 6 receipts and 6 Signed Statements: CHECKS_PERFORMED (never PASS: steps 1, 4, 5, 7, 11-17 not performed); DPS A1, A2, seal and approval verified; route 1 bound, route 2 (proposal) bound; 7 joins true; an open Task reported as end not shown; 16 failing cases caught where expected"
 
 echo "== Case 18: one chain (one-chain): Thaha confirm/allow -> DPS approval and execution -> Wright verdict -> Goshi/Farley dispute packet, each verified by the verifier its text yields, twelve joins across the four"
 mkdir -p one-chain/out

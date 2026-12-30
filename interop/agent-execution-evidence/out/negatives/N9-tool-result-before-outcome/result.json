@@ -12,7 +12,9 @@
  "aee": {
   "result": "FAIL",
   "error": "E_TASK",
-  "detail": "seq 4: tool_result's parent is not an allow (or record) tool_call: a tool_result MUST NOT precede an allow outcome (6.7)"
+  "detail": "seq 4: tool_result's parent is not an allow (or record) tool_call: a tool_result MUST NOT precede an allow outcome (6.7)",
+  "tasks": null,
+  "chain_end": null
  },
  "dps_a2_dimensions": {
   "specification_digests": "verified",

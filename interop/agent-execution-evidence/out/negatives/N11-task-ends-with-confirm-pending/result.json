@@ -11,7 +11,9 @@
  "aee": {
   "result": "FAIL",
   "error": "E_TASK",
-  "detail": "seq 2: confirm without outcome although its Task ended or a receipt names it as parent"
+  "detail": "seq 2: confirm without outcome although its Task ended or a receipt names it as parent",
+  "tasks": null,
+  "chain_end": null
  },
  "dps_a2_dimensions": {
   "specification_digests": "verified",

@@ -12,7 +12,9 @@
  "aee": {
   "result": "FAIL",
   "error": "E_CHAIN_HASH",
-  "detail": "seq 3: prev_hash is not the record-hash of seq 2"
+  "detail": "seq 3: prev_hash is not the record-hash of seq 2",
+  "tasks": null,
+  "chain_end": null
  },
  "dps_a2_dimensions": {
   "specification_digests": "verified",
