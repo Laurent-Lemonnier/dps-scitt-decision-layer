@@ -132,7 +132,7 @@ Bundle's key 1: his step 3 refuses it (`E_TYPE_MISMATCH`, content type not among
 | N10 | the outcome's request_digest differs from the confirm's | his verifier, `E_TASK` |
 | N11 | the Task ends with the confirm pending | his verifier, `E_TASK` |
 | N12 | route 2: key 30 names another attachment | route 2 not bound (our verifier only) |
-| N13 | the last receipt (`task_end`) is left out | nothing fails: the end is reported as not shown |
+| N13 | the last receipt (`task_end`) is left out | the visible prefix verifies. The completion check reports `end` (`CHECKS_PERFORMED_END_NOT_SHOWN`). |
 | N14 | the same, and the verifier holds the epoch | seq 5 named as missing |
 | N15 | a second Task is left out whole, and the verifier holds the epoch | seq 6 and 7 named as missing; the Task shown is closed |
 | N16 | A1 presented as the latest state in place of A2 | the Standard verifies it; route 1 not bound, J3, J4 |
