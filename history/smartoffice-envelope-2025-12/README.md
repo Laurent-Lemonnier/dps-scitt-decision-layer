@@ -1,7 +1,6 @@
 # The SmartOffice execution envelope, December 2025 – January 2026: a selection of the sources
 
-Published on 5 November 2026 from the private SmartOffice repository of iSoluce, with the agreement of the company's
-court-appointed administrator (iSoluce has been in *redressement judiciaire* since 25 October 2026). These are the
+Published on 5 November 2026 from the private SmartOffice repository of iSoluce. These are the
 files behind the "deployment" paragraph of Section 11 of draft-lemonnier-scitt-decision-provenance: the envelope that
 carried a plan, its authorisation and the results of its steps, before the Decision Provenance Standard existed in the
 deployment and before the interoperability cases of this repository.
