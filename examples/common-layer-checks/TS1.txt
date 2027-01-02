@@ -1,0 +1,20 @@
+AEE -04 Appendix A.10 | TS1 | 18 December 2026 | Laurent Lemonnier (iSoluce)
+Input https://github.com/devinwarp/sijil-ietf/blob/a457decb4c2e76501d0ab141915cdaf5e53beb3d/vectors/complete-bundle.cbor
+Bundle SHA-256 51bc26aa687da306e4cd3d441f9cb7db276e1ca24bded5f3dd205e44b27fd159
+Reader https://github.com/Laurent-Lemonnier/dps-scitt-decision-layer/blob/e444fffb5a6488e9898061bc02c3c52ebdbf97b8/interop/receipt-size/verify_receipt.py
+Reader SHA-256 e0fa74e789d75abae352c7e7f53a1eb2cd28f1e2eb32815e5ad328d9ccef142b
+Baseline and SIZE / EMPTY controls https://github.com/WEXP-dev/wexp-interop/tree/c185938cc41b6a98275f6dc593c81c79521bf1f0/docs/reviews/rfc9942-eid9386
+
+TS1 = bundle[3:540]. Start with the original each time. Offsets below are zero-based within TS1.
+Compare SHA-256 of (1) the exact Transparent Statement, (2) the registered Signed Statement with tag 18 kept and only its unprotected map replaced by a0, (3) the issuer Sig_structure with empty external AAD. Recompute the inclusion root using (2)'s input bytes as the entry. Verify the detached Receipt against that root using the published example service key.
+
+case                   exact     registered   signing input   Receipt
+original               same      same         same            verifies
+250 01 to 02           changed   same         same            path too short
+empty proof list       changed   same         same            no proof
+319 04 to 05           changed   same         same            signature fails over original root
+536 0e to 0f           changed   changed      same            original Receipt fails over changed root
+
+319 is in the Receipt signature. 536 is in the issuer signature. All eight original Receipts verified. No CDDL or issuer signature check, historical trust decision, or generic conformance claim.
+
+To reproduce with Python 3.12, cbor2 6.3.0 and cryptography 51.0.1, save the two files linked above as complete-bundle.cbor and verify_receipt.py beside test_roles.py. Run python3 test_roles.py with assertions enabled.
