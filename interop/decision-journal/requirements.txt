@@ -1,4 +1,4 @@
 agent-action-capsule==0.30.0
-scitt-cose==0.5.0
+scitt-cose==0.8.2
 cryptography==51.0.1
 cbor2==6.3.0
