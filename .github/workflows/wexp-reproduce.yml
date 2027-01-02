@@ -19,7 +19,7 @@ jobs:
     name: wexp-check against wexp-ref, two corpora
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Checkouts at the pinned commits
@@ -50,7 +50,7 @@ jobs:
     name: scitt-receipt-boundary-001 pkg-001, read-only checks and a repeated appraisal
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Checkouts at the pinned commits
