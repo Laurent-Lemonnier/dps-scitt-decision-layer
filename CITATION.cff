@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: Please cite the Internet-Draft for the method. For a replay, also identify the repository commit and the case directory.
+type: software
+title: Decision provenance under SCITT action profiles
+authors:
+  - family-names: Lemonnier
+    given-names: Laurent
+    affiliation: iSoluce
+repository-code: https://github.com/Laurent-Lemonnier/dps-scitt-decision-layer
+preferred-citation:
+  type: report
+  title: "Decision Provenance for SCITT: binding software releases and agent actions to the decisions behind them"
+  authors:
+    - family-names: Lemonnier
+      given-names: Laurent
+      affiliation: iSoluce
+  year: 2026
+  month: 12
+  date-published: '2026-12-14'
+  number: draft-lemonnier-scitt-decision-provenance-04
+  institution:
+    name: Internet Engineering Task Force
+  url: https://datatracker.ietf.org/doc/draft-lemonnier-scitt-decision-provenance/04/
+  notes: Internet-Draft, work in progress.

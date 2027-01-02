@@ -2,41 +2,67 @@
 
 [![interop](https://github.com/Laurent-Lemonnier/dps-scitt-decision-layer/actions/workflows/interop.yml/badge.svg)](https://github.com/Laurent-Lemonnier/dps-scitt-decision-layer/actions/workflows/interop.yml)
 
-Working material for an Internet-Draft, `draft-lemonnier-scitt-decision-provenance`, by Laurent Lemonnier (iSoluce):
-how a decision record and its action-binding attachment, as the extensions of the Decision Provenance Standard define
-them, sit under the SCITT profiles that record agent actions (the Agent Action Capsule, the AI Agent Execution profile,
-the AI-Agent Action Receipt) by typed digest references, and how the same model applies to a software release decision.
+**A person approves a EUR 120 refund. The execution record says EUR 150. Which check catches the difference?**
+
+[Case 18](interop/one-chain/README.md) follows one synthetic refund through an execution record, a decision and its
+action-binding attachment, an audit verdict and a dispute packet. Each format has its own checks. Comparing the approved
+and executed amounts across those records exposes the discrepancy. The [committed results](interop/one-chain/out/summary.json)
+show both paths and twelve cross-record checks. The [negative tests](interop/one-chain/out/negatives-ci.log) document
+22 individual changes and where each was caught.
+
+Laurent Lemonnier (iSoluce) describes the method in [Decision Provenance for SCITT](https://datatracker.ietf.org/doc/draft-lemonnier-scitt-decision-provenance/04/),
+an individual Internet-Draft, revision 04, posted 14 December 2026. A SCITT Signed Statement can locate the decision
+and its action-binding attachment through typed digest references. The reviewer checks the approval, the authority
+in force for that occurrence and the observed effect against the evidence available under a stated trust policy.
+
+## Start with the evidence
+
+| Question | Where to look |
+|---|---|
+| What did the person sign? | [Case 18b](interop/one-chain-real/README.md) uses a real passkey assertion in a synthetic refund. R1 reuses the EUR 120 assertion on a EUR 150 specification. R7 removes it. Both expose the limits of checking downstream records alone. |
+| What can a reviewer establish offline? | The [revision 04 replay index](https://isoluce.net/scitt-replays-aafc96ca7511/) supplies three archives with SHA-256 digests and commands for mandate withdrawal, release receipts and a manifest linked to decision evidence. |
+| Who checked the records? | [Readers and witnesses](READERS-AND-WITNESSES.md) identifies outside readers, exact inputs, implementations and limits. It distinguishes a second log operator from an observer operated by the author. |
+| How can I reproduce or cite the work? | Read the [technical summary](docs/technical-summary.md), browse the [interop matrix](interop/README.md) or use [BibTeX](CITATION.bib) and [CFF](CITATION.cff). For a replay, include the repository commit and case directory. |
+
+## Draft scope and related work
+
+Revision 04 adds a plan that halts and resumes under a decision, a separate check for closure, and examples of
+independent replay. The [source](draft/draft-lemonnier-scitt-decision-provenance-04.xml) pins four proposed Decision
+Provenance Standard (DPS) extensions to [one revision](https://github.com/decision-provenance-standard/standard/tree/1f7dd40d7ad30783013228ca4e060ef15c29a2bc).
+The cases below keep their own input versions.
+
+On 2 January 2027 the [IETF Datatracker](https://datatracker.ietf.org/doc/draft-lemonnier-scitt-decision-provenance/referencedby/)
+listed nine informative references to the draft series. They include [Typed Signed Statements and Cross-Statement References for SCITT](https://datatracker.ietf.org/doc/draft-mih-scitt-common-layer/00/),
+co-authored by Steven Mih, Laurent Lemonnier, Shameer Thaha and Ravish Malhotra. These references document related
+work. Both drafts have individual status.
 
 **Independence.** This repository and the draft are independent of the Decision Provenance Standard™. They are not part
-of it, do not change it, and are not endorsed by its Steward. The Standard and its extensions are the source: where a
-text here and the repository https://github.com/decision-provenance-standard/standard differ, the repository governs,
-and any change in a format is made there first, as a pull request.
+of it, do not change it, and are not endorsed by its Steward. The [DPS repository](https://github.com/decision-provenance-standard/standard) governs the formats.
+Proposed changes to those formats go there first as pull requests.
 
-"Decision Provenance Standard" is a trademark of Etsion Brands Ltd., used here to identify the Standard. Attribution:
-The Decision Provenance Standard, Yohay Etsion, 2026, CC-BY 4.0, https://decisionprovenancestandard.org.
+"Decision Provenance Standard" is a trademark of Etsion Brands Ltd., used here to identify the Standard. The [Decision Provenance Standard](https://decisionprovenancestandard.org) is by Yohay Etsion, 2026, CC-BY 4.0.
 
-## Where things stand (29 October 2026)
+## Earlier work and interoperability results (October–November 2026)
 
 | Item | State |
 |---|---|
-| Draft | `-00` posted on the IETF Datatracker on 26 October 2026 and announced on scitt@ietf.org; `-01` due before the 2 November cutoff, with a Related Work section (the SCITT group holds some thirty drafts on agent decision records) and an Implementation Status section (RFC 7942) that names the Standard's reference checks and the interop below |
-| Standard | all four extensions written against the Standard's main branch (`007f8c9`); the commit each artefact is pinned to is stated in its directory. [#93](https://github.com/decision-provenance-standard/standard/issues/93) answered by the Steward with no change to the Standard: the designating policy is signed through the specification (`policy_version` = SHA-256 of the issuer's policy), and a short validity is checked at the recheck |
-| Interop with the Agent Action Capsule (Steven Mih) | eleven cases, both sides passing, including the two COSE forms; the service's transparency receipt read by the Standard's anchoring check; since 6 November 2026 the checker requires both typed references before the composition runs, with two negative cases, after Ivan Nestorov's outside review of that day; see `interop/aac/` |
+| Draft | The first revision was posted on 26 October 2026 and announced on scitt@ietf.org. The [revision history](https://datatracker.ietf.org/doc/draft-lemonnier-scitt-decision-provenance/history/) tracks the subsequent work. The Implementation Status section follows RFC 7942. |
+| Standard | the early cases used the four proposed extensions at `007f8c9`; the commit each artefact is pinned to is stated in its directory. [#93](https://github.com/decision-provenance-standard/standard/issues/93) answered by the Steward with no change to the Standard: the designating policy is signed through the specification (`policy_version` = SHA-256 of the issuer's policy), and a short validity is checked at the recheck |
+| Interop with the Agent Action Capsule (Steven Mih) | eleven cases with the expected outcomes, including the two COSE forms; the service's transparency receipt read by the Standard's anchoring check; since 6 November 2026 the checker requires both typed references before the composition runs, with two missing-reference cases, after Ivan Nestorov's outside review of that day; see `interop/aac/` |
 | Independent verifiers of neighbouring drafts | written from the drafts' text and run on their published vectors: Seal (Chueayen) 67/67, VERIFY-ANCHOR (Fassbender) 4/4, AER-1 (Zambo) 119/119, agent audit record (Gilda) 141/141; discrepancies found are listed in each README and reported to the authors |
 | Seal Section 8.3 | the approval record that draft calls for, as a DPS signed outcome, with the failing cases its author asked for and those proposed on #93, which the Steward agreed fit; see `interop/aqta/approval-record/` |
 | AER-1 composed (Zambo) | at the author's request, a decision record and an AER-1 receipt bound both ways (the attempt cites the receipt's id and output_hash; the receipt's recorded input carries the DPS request_id and the approved values), with 10 failing cases; building it found that the AER-1 kit never recomputed the receipt's metadata block, which the author confirmed and fixed in both runners (`5d1504b`, with credit, verified here); the kit lists the verifier in its IMPLEMENTERS.md; see `interop/aer1-decision/` |
 | One agent pass, three layers | a synthetic pass of 35 actions and 5 refusals carried by the DPS (two standing approvals of exact lists, ten exact approvals of comments, one rejection, 13 signatures), Seal ACTION-v1 (40 records) and the capsule (41), with the joins across them and 10 failing cases; see `interop/agent-pass/` |
 | IETF 127 (San Francisco, 14–20 November) | Hackathon 14–15 November (capsule interop, remote); AUDIT BoF Tuesday 17 November; SCITT session Wednesday 18 November |
 
-The CI (`interop/run.sh`, from a clean machine on every push and weekly) replays what that script names: the verifiers
+The [workflow](.github/workflows/interop.yml) runs [the replay script](interop/run.sh) weekly and on relevant pushes and pull requests. The following examples illustrate its scope: the verifiers
 of the neighbouring drafts over their published vectors (Seal, VERIFY-ANCHOR, AER-1, the agent audit record and its
 approval-binding contract, PALA-1, P10 S2b and Appendix A), the composed cases (`aqta/approval-record`, `agent-pass`,
 `plan-run`, `plan-checkpoint`, `plan-workflow`, `emilia-pair`, `aer1-decision`, `air`, `verdict-record`,
 `agent-execution-evidence`, `one-chain`, `one-chain-real`) and, since 6 November 2026, the AAC cases 01 to 05 and 14
-to 16 of `interop/aac/` through `check_case.py`. Not replayed: AAC cases 06 to 08 (the live Transparency Service, the
-COSE forms, the NOA receipt; their outputs are committed as run), `interop/composition-who/`, `demo/` and `examples/`.
-Until 6 November this sentence said that everything under `interop/` was replayed; Ivan Nestorov's outside review of
-that day found that the AAC cases were not.
+to 16 of `interop/aac/` through `check_case.py`. The workflow excludes AAC cases 06 to 08 (the live Transparency Service, the
+COSE forms and the NOA receipt), `interop/composition-who/`, `demo/` and `examples/`. The AAC outputs are committed.
+Ivan Nestorov’s review on 6 November identified the earlier gap in AAC coverage. See the [script](interop/run.sh) for the full selection.
 
 ## What is here
 
@@ -75,16 +101,25 @@ that day found that the AAC cases were not.
   typed digest, verified with a verifier written from the draft's text, the joins, and its failing cases.
 - `history/smartoffice-envelope-2025-12/`: a selection of the sources of the SmartOffice execution envelope
   (December 2025 – January 2026) behind Section 11 of the draft, with their commits, digests and what was removed.
-- `draft/`: the draft's source (kramdown-rfc), written against the Standard's main branch at the commit it names.
+- `draft/`: the original kramdown-rfc source and the XML for revision 04. Each revision identifies the DPS inputs it uses.
 
 ## Running
 
-```
+Use a clean Python environment for each example. The capsule demo uses version 0.12.0. The interop suite has its own
+dependencies and expects a Git checkout. See the case notes for the exact input versions.
+
+```sh
 pip install jsonschema agent-action-capsule==0.12.0 cbor2
 git clone https://github.com/decision-provenance-standard/standard ../standard   # or set DPS_REPO / DPS_STANDARD
 python examples/release-decision/build.py
 python demo/build_demo.py
-bash interop/run.sh        # the four verifiers, the Seal example, the agent pass and the AER-1 composition, as the CI runs them
+```
+
+For the suite, use Python 3.12 in a separate environment at the repository root. The script installs dependencies,
+fetches inputs and checks the committed results.
+
+```sh
+bash interop/run.sh
 ```
 
 ## Licence
